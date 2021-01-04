@@ -27,7 +27,7 @@ import net.kyori.adventure.text.Component;
 import org.checkerframework.checker.nullness.qual.NonNull;
 
 public interface Module {
-  @NonNull String label();
+  @NonNull Component label();
 
   @NonNull Component display();
 
