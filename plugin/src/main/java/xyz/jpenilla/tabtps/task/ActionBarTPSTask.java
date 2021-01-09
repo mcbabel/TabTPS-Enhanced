@@ -24,14 +24,13 @@
 package xyz.jpenilla.tabtps.task;
 
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import xyz.jpenilla.tabtps.TabTPS;
 import xyz.jpenilla.tabtps.config.DisplayConfig;
 import xyz.jpenilla.tabtps.config.Theme;
 import xyz.jpenilla.tabtps.module.ModuleRenderer;
 
-public class ActionBarTPSTask extends BukkitRunnable {
+public class ActionBarTPSTask implements Runnable {
   private final Player player;
   private final TabTPS tabTPS;
   private final ModuleRenderer renderer;
