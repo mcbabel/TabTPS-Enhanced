@@ -24,10 +24,12 @@
 package xyz.jpenilla.tabtps.common.command.exception;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainComponentSerializer;
+import net.kyori.adventure.util.ComponentMessageThrowable;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
-public final class CommandCompletedException extends RuntimeException {
+public final class CommandCompletedException extends RuntimeException implements ComponentMessageThrowable {
   private static final long serialVersionUID = -3747530074315156805L;
 
   private final Component message;
@@ -44,7 +46,13 @@ public final class CommandCompletedException extends RuntimeException {
     return new CommandCompletedException(component);
   }
 
-  public @Nullable Component message() {
+  @Override
+  public @Nullable Component componentMessage() {
     return this.message;
+  }
+
+  @Override
+  public @NonNull String getMessage() {
+    return PlainComponentSerializer.plain().serializeOr(this.message, "No message.");
   }
 }
