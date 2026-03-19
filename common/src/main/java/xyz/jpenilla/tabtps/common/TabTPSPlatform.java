@@ -25,9 +25,11 @@ package xyz.jpenilla.tabtps.common;
 
 import java.nio.file.Path;
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.incendo.cloud.CommandManager;
 import org.slf4j.Logger;
 import xyz.jpenilla.tabtps.common.command.Commander;
+import xyz.jpenilla.tabtps.common.service.RegionStatsService;
 import xyz.jpenilla.tabtps.common.service.TickTimeService;
 import xyz.jpenilla.tabtps.common.service.UserService;
 
@@ -39,6 +41,10 @@ public interface TabTPSPlatform<P, U extends User<P>> {
   @NonNull TabTPS tabTPS();
 
   @NonNull TickTimeService tickTimeService();
+
+  default @Nullable RegionStatsService regionStatsService() {
+    return null;
+  }
 
   int maxPlayers();
 
