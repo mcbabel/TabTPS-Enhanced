@@ -52,7 +52,7 @@ public final class PluginSettings {
   private UpdateRates updateRates = new UpdateRates();
 
   @Comment("These memory pools will not be displayed in the '/memory' command")
-  private final Set<String> ignoredMemoryPools = new HashSet<>(Arrays.asList(
+  private Set<String> ignoredMemoryPools = new HashSet<>(Arrays.asList(
     "Metaspace",
     "Code Cache",
     "Compressed Class Space",
@@ -64,7 +64,7 @@ public final class PluginSettings {
 
   @Comment("A player may only have a single display config active at once, even if they have permissions for multiple\n"
     + "This list allows defining the order in which permissions will be checked")
-  private final Set<String> permissionPriorities = new LinkedHashSet<>();
+  private Set<String> permissionPriorities = new LinkedHashSet<>();
 
   @Comment("Colors used in the command help menus")
   private HelpColors helpColors = new HelpColors();
