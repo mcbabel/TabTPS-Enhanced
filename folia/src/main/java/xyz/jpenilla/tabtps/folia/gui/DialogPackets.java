@@ -50,12 +50,21 @@ final class DialogPackets {
     final Class<?> holder = Class.forName("net.minecraft.core.Holder");
     this.holderDirect = holder.getMethod("direct", Object.class);
     this.packet = Class.forName("net.minecraft.network.protocol.common.ClientboundShowDialogPacket").getConstructor(holder);
-    final Class<?> provider = Class.forName("net.minecraft.core.HolderLookup$Provider");
-    this.registryOpsCreate = Class.forName("net.minecraft.resources.RegistryOps").getMethod("create", dynamicOps, provider);
     this.jsonOps = Class.forName("com.mojang.serialization.JsonOps").getField("INSTANCE").get(null);
     final Class<?> minecraftServer = Class.forName("net.minecraft.server.MinecraftServer");
     this.server = minecraftServer.getMethod("getServer").invoke(null);
     this.registryAccess = minecraftServer.getMethod("registryAccess");
+    this.registryOpsCreate = registryOpsCreate(dynamicOps, this.registryAccess.getReturnType());
+  }
+
+  private static Method registryOpsCreate(final Class<?> dynamicOps, final Class<?> registries) throws ReflectiveOperationException {
+    for (final Method method : Class.forName("net.minecraft.resources.RegistryOps").getMethods()) {
+      final Class<?>[] parameters = method.getParameterTypes();
+      if (method.getName().equals("create") && parameters.length == 2 && parameters[0] == dynamicOps && parameters[1].isAssignableFrom(registries)) {
+        return method;
+      }
+    }
+    throw new NoSuchMethodException("RegistryOps.create(DynamicOps, registries)");
   }
 
   static @Nullable DialogPackets create() {

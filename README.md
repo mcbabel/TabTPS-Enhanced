@@ -21,16 +21,16 @@ Website and documentation: [tabtps.mcbabel.de](https://tabtps.mcbabel.de/) ([doc
 
 ### Plugin
 
-One jar for all of these servers, requires **Java 17+** and Minecraft **1.20 – 26.3**:
+One jar for all of these servers, requires **Java 17+** and Minecraft **1.20 – 26.4**:
 
 | Server | Tick data | Tested on |
 |---|---|---|
 | [Folia](https://papermc.io/software/folia) | per region | 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.6, 1.21.8, 1.21.11, 26.1.2, 26.2, 26.3 |
 | [Canvas](https://canvasmc.io) (Folia fork) | per region | 26.3 |
-| [Paper](https://papermc.io/software/paper) | global | 1.20.1, 26.3 |
+| [Paper](https://papermc.io/software/paper) | global | 1.20.1, 26.3, 26.4 |
 | [Purpur](https://purpurmc.org) | global | 1.20.1, 1.21.4, 1.21.10, 26.3 |
 | [Leaf](https://www.leafmc.one) | global | 1.21.4, 26.3 |
-| [Spigot](https://www.spigotmc.org) | global | 1.20.1, 1.21.1, 1.21.4, 26.3 |
+| [Spigot](https://www.spigotmc.org) | global | 1.20.1, 1.21.1, 1.21.4, 26.3, 26.4 |
 
 The plugin detects at startup whether the server ticks regions and picks its tick data source accordingly. Spigot has no Paper API, so there the global TPS/MSPT are read directly from the server.
 
@@ -249,7 +249,7 @@ MiniPlaceholders works with the server's own Adventure classes, while the plugin
 ### Notes on the build
 
 The plugin compiles against the **oldest** supported API, `folia-api` 1.20.1, and targets Java 17,
-so one jar runs on every server from 1.20 to 26.3. Newer Folia internals are only reached through
+so one jar runs on every server from 1.20 to 26.4. Newer Folia internals are only reached through
 reflection, and the reflection goes through names that are the same on every version: Bukkit worlds,
 `CraftWorld#getHandle` and Folia's own `io.papermc.paper.threadedregions` classes. That matters
 because Folia up to 1.20.4 runs with obfuscated Spigot names, and the CraftBukkit package carries a

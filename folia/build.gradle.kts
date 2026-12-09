@@ -99,7 +99,8 @@ publishMods.modrinth {
     "26.1.1",
     "26.1.2",
     "26.2",
-    "26.3"
+    "26.3",
+    "26.4"
   )
   modLoaders.add("folia")
   modLoaders.add("paper")

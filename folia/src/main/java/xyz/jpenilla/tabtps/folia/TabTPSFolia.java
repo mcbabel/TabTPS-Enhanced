@@ -230,8 +230,14 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
     );
 
     if (this.commandManager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
-      this.commandManager.registerBrigadier();
-    } else if (this.commandManager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
+      try {
+        this.commandManager.registerBrigadier();
+        return;
+      } catch (final RuntimeException | LinkageError e) {
+        this.logger.warn("Brigadier is not available on this server version, commands work without argument hints: {}", e.toString());
+      }
+    }
+    if (this.commandManager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
       this.commandManager.registerAsynchronousCompletions();
     }
   }

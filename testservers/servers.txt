@@ -13,6 +13,7 @@ folia-26.3 25 https://fill-data.papermc.io/v1/objects/c105f6be9463b2da37568b620e
 canvas-26.3 25 https://jenkins.canvasmc.io/job/Canvas/993/artifact/canvas-server/build/libs/canvas-build.993.jar -
 paper-1.20.1 17 https://fill-data.papermc.io/v1/objects/234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea/paper-1.20.1-196.jar 234a9b32098100c6fc116664d64e36ccdb58b5b649af0f80bcccb08b0255eaea
 paper-26.3 25 https://fill-data.papermc.io/v1/objects/9601f9a26a2a52a0f2c807cf1abf691f96ee4fb287878313b601cebc2c51eabf/paper-26.3-244.jar 9601f9a26a2a52a0f2c807cf1abf691f96ee4fb287878313b601cebc2c51eabf
+paper-26.4 25 https://fill-data.papermc.io/v1/objects/c0d451648949686d131a322799ff9a96e291973b77c67d4c5cc804a147d97eb1/paper-26.4-57.jar c0d451648949686d131a322799ff9a96e291973b77c67d4c5cc804a147d97eb1
 purpur-1.20.1 17 https://api.purpurmc.org/v2/purpur/1.20.1/latest/download -
 purpur-1.21.4 21 https://api.purpurmc.org/v2/purpur/1.21.4/latest/download -
 purpur-1.21.10 21 https://api.purpurmc.org/v2/purpur/1.21.10/latest/download -
@@ -23,6 +24,7 @@ spigot-1.20.1 17 buildtools:1.20.1 -
 spigot-1.21.1 21 buildtools:1.21.1 -
 spigot-1.21.4 21 buildtools:1.21.4 -
 spigot-26.3 25 buildtools:26.3 -
+spigot-26.4 25 buildtools:26.4 -
 forge-26.3 25 forge:26.3-66.1.5 -
 forge-1.20.1 17 forge:1.20.1-47.4.28 -
 velocity-3.5.1 21 https://fill-data.papermc.io/v1/objects/b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3/velocity-3.5.1-615.jar b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3
