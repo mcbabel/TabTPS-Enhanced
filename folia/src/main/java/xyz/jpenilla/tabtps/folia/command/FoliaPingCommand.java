@@ -24,16 +24,25 @@
  */
 package xyz.jpenilla.tabtps.folia.command;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.bukkit.data.MultiplePlayerSelector;
 import org.incendo.cloud.context.CommandContext;
+import org.incendo.cloud.suggestion.SuggestionProvider;
+import xyz.jpenilla.tabtps.common.User;
 import xyz.jpenilla.tabtps.common.command.Commander;
 import xyz.jpenilla.tabtps.common.command.Commands;
 import xyz.jpenilla.tabtps.common.command.commands.PingCommand;
 import xyz.jpenilla.tabtps.folia.TabTPSFolia;
 
 import static org.incendo.cloud.bukkit.parser.selector.MultiplePlayerSelectorParser.multiplePlayerSelectorParser;
+import static org.incendo.cloud.parser.standard.StringParser.stringParser;
 
 public final class FoliaPingCommand extends PingCommand {
   private final TabTPSFolia plugin;
@@ -45,7 +54,51 @@ public final class FoliaPingCommand extends PingCommand {
 
   @Override
   public void register() {
-    this.registerPingTargetsCommand(multiplePlayerSelectorParser(), this::onPingTargets);
+    final SuggestionProvider<Commander> suggestions = SuggestionProvider.blockingStrings((ctx, input) -> {
+      final List<String> names = new ArrayList<>();
+      for (final User<?> user : this.plugin.userService().onlineUsers()) {
+        if (this.plugin.canSee(ctx.sender(), user)) {
+          names.add(user.name());
+        }
+      }
+      if (this.canUseSelectors(this.plugin.commandSender(ctx.sender()))) {
+        names.addAll(List.of("@a", "@p", "@r", "@s"));
+      }
+      return names;
+    });
+    if (this.plugin.nativeCommands()) {
+      this.registerPingTargetsCommand(multiplePlayerSelectorParser(), suggestions, this::onPingTargets);
+    } else {
+      this.registerPingTargetsCommand(stringParser(), suggestions, this::onBukkitTarget);
+    }
+  }
+
+  private boolean canUseSelectors(final CommandSender sender) {
+    return sender.isOp() || sender.hasPermission("minecraft.command.selector");
+  }
+
+  private void onBukkitTarget(final CommandContext<Commander> context) {
+    final String name = context.get("target");
+    final List<User<?>> players = new ArrayList<>();
+    if (name.startsWith("@")) {
+      final CommandSender sender = this.plugin.commandSender(context.sender());
+      if (this.canUseSelectors(sender)) {
+        try {
+          for (final Entity entity : Bukkit.selectEntities(sender, name)) {
+            if (entity instanceof Player player) {
+              players.add(this.plugin.userService().user(player));
+            }
+          }
+        } catch (final IllegalArgumentException ignored) {
+        }
+      }
+    } else {
+      final Player player = Bukkit.getPlayerExact(name);
+      if (player != null) {
+        players.add(this.plugin.userService().user(player));
+      }
+    }
+    this.pingTargets(context.sender(), players, name, context.get("page"));
   }
 
   private void onPingTargets(final @NonNull CommandContext<Commander> context) {

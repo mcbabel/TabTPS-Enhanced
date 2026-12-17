@@ -111,7 +111,7 @@ public final class GuiService {
   }
 
   public void reload(final @NonNull User<?> user) {
-    if (!user.hasPermission(Constants.PERMISSION_COMMAND_GUI) || !user.hasPermission(Constants.PERMISSION_COMMAND_RELOAD)) {
+    if (!this.tabTPS.commands().enabled("gui") || !user.hasPermission(Constants.PERMISSION_COMMAND_GUI) || !user.hasPermission(Constants.PERMISSION_COMMAND_RELOAD)) {
       return;
     }
     this.tabTPS.reload();
@@ -134,7 +134,7 @@ public final class GuiService {
   }
 
   public void click(final @NonNull User<?> user, final @NonNull String payload) {
-    if (!user.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
+    if (!this.tabTPS.commands().enabled("gui") || !user.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
       return;
     }
     final Map<String, String> values = ClickPayload.parse(payload);
@@ -186,7 +186,7 @@ public final class GuiService {
   }
 
   private void apply(final User<?> user, final String page, final Map<String, String> values) {
-    if (!user.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
+    if (!this.tabTPS.commands().enabled("gui") || !user.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
       return;
     }
     final String[] parts = page.split("\\.");

@@ -35,6 +35,7 @@ import org.incendo.cloud.component.DefaultValue;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.execution.CommandExecutionHandler;
 import org.incendo.cloud.parser.ParserDescriptor;
+import org.incendo.cloud.suggestion.SuggestionProvider;
 import xyz.jpenilla.tabtps.common.Messages;
 import xyz.jpenilla.tabtps.common.TabTPS;
 import xyz.jpenilla.tabtps.common.User;
@@ -84,8 +85,16 @@ public class PingCommand extends TabTPSCommand {
     final @NonNull ParserDescriptor<Commander, T> targetsArgument,
     final @NonNull CommandExecutionHandler<Commander> handler
   ) {
+    this.registerPingTargetsCommand(targetsArgument, targetsArgument.parser().suggestionProvider(), handler);
+  }
+
+  protected <T> void registerPingTargetsCommand(
+    final @NonNull ParserDescriptor<Commander, T> targetsArgument,
+    final @NonNull SuggestionProvider<Commander> suggestions,
+    final @NonNull CommandExecutionHandler<Commander> handler
+  ) {
     this.commands.register(this.commandManager.commandBuilder("ping")
-      .required("target", targetsArgument, richDescription(Messages.COMMAND_PING_TARGET_ARGUMENTS_TARGET))
+      .required("target", targetsArgument, richDescription(Messages.COMMAND_PING_TARGET_ARGUMENTS_TARGET), suggestions)
       .optional("page", integerParser(1, 999), DefaultValue.constant(1), richDescription(Messages.COMMAND_PING_ARGUMENTS_PAGE))
       .permission(Constants.PERMISSION_COMMAND_PING_OTHERS)
       .commandDescription(richDescription(Messages.COMMAND_PING_TARGET_DESCRIPTION.plain()))
@@ -95,7 +104,7 @@ public class PingCommand extends TabTPSCommand {
   private void onPingAll(final @NonNull CommandContext<Commander> context) {
     final Commander sender = context.sender();
     final int page = context.get("page");
-    this.pingMultiple(sender, Collections.unmodifiableCollection(this.tabTPS.platform().userService().onlineUsers()), page, "pingall");
+    this.pingMultiple(sender, this.visible(sender, this.tabTPS.platform().userService().onlineUsers()), page, "pingall");
   }
 
   private void onPingSelf(final @NonNull CommandContext<Commander> context) {
@@ -122,10 +131,11 @@ public class PingCommand extends TabTPSCommand {
 
   protected final void pingTargets(
     final @NonNull Commander commander,
-    final @NonNull List<User<?>> targets,
+    final @NonNull List<User<?>> allTargets,
     final @NonNull String inputString,
     final int page
   ) {
+    final List<User<?>> targets = this.visible(commander, allTargets);
     if (targets.isEmpty()) {
       throw CommandCompletedException.withMessage(Components.ofChildren(
         Constants.PREFIX,
@@ -149,6 +159,16 @@ public class PingCommand extends TabTPSCommand {
           Messages.LABEL_MILLISECONDS_SHORT.styled(Theme.DEFAULT.colorScheme().textSecondary())
         )
       )));
+  }
+
+  private List<User<?>> visible(final Commander viewer, final Collection<? extends User<?>> users) {
+    final List<User<?>> visible = new ArrayList<>();
+    for (final User<?> user : users) {
+      if (this.tabTPS.platform().canSee(viewer, user)) {
+        visible.add(user);
+      }
+    }
+    return visible;
   }
 
   private void pingMultiple(
@@ -178,7 +198,7 @@ public class PingCommand extends TabTPSCommand {
       : Messages.COMMAND_PING_TEXT_AMOUNT_PLAYERS;
     final Component playerAmount = Components.ofChildren(
       text('(', WHITE),
-      playerAmountTranslatable.styled(GRAY, text(this.tabTPS.platform().userService().onlinePlayers(), GREEN)),
+      playerAmountTranslatable.styled(GRAY, text(targets.size(), GREEN)),
       text(')', WHITE)
     );
     final Component summary = Components.ofChildren(

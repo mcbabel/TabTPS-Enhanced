@@ -117,6 +117,13 @@ public final class LagAlerts {
         text(region.world() + " " + region.blockX() + ", " + region.blockZ(), WHITE)));
     }
     this.send(message, settings, true);
+    for (final String command : settings.commands()) {
+      if (!command.trim().isEmpty()) {
+        this.tabTPS.platform().runConsoleCommand(command.trim()
+          .replace("<tps>", String.format(Locale.ROOT, "%.2f", sample.tps))
+          .replace("<mspt>", String.format(Locale.ROOT, "%.2f", sample.mspt)));
+      }
+    }
   }
 
   private @NonNull Sample sample() {

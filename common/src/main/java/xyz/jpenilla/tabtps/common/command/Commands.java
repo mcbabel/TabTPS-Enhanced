@@ -23,16 +23,25 @@
  */
 package xyz.jpenilla.tabtps.common.command;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.Command;
 import org.incendo.cloud.CommandManager;
+import org.incendo.cloud.component.CommandComponent;
 import xyz.jpenilla.tabtps.common.TabTPS;
 
 public final class Commands {
+  private final Set<String> disabled = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
   private final CommandManager<Commander> commandManager;
 
   public Commands(final @NonNull TabTPS tabTPS, final @NonNull CommandManager<Commander> commandManager) {
+    for (final String entry : tabTPS.configManager().pluginSettings().disabledCommands()) {
+      this.disabled.add(entry.trim());
+    }
     this.commandManager = commandManager;
     new ExceptionHandler(tabTPS).apply(commandManager);
   }
@@ -42,14 +51,27 @@ public final class Commands {
   }
 
   public void registerSubcommand(final @NonNull Function<Command.Builder<Commander>, Command.Builder<? extends Commander>> modifier) {
-    this.commandManager.command(modifier.apply(this.rootBuilder()));
+    this.register(modifier.apply(this.rootBuilder()));
   }
 
   public Command.@NonNull Builder<Commander> rootBuilder() {
     return this.commandManager.commandBuilder("tabtps");
   }
 
+  public boolean enabled(final @NonNull String name) {
+    return !this.disabled.contains(name);
+  }
+
+  public Command.@NonNull Builder<Commander> withAliases(final @NonNull String name, final String... aliases) {
+    return this.commandManager.commandBuilder(name, Arrays.stream(aliases).filter(this::enabled).toArray(String[]::new));
+  }
+
   public void register(final Command.@NonNull Builder<? extends Commander> builder) {
-    this.commandManager.command(builder);
+    final Command<? extends Commander> command = builder.build();
+    final List<? extends CommandComponent<?>> components = command.components();
+    final String name = components.get(0).name();
+    if (this.enabled(name) && (!name.equals("tabtps") || components.size() == 1 || this.enabled(components.get(1).name()))) {
+      this.commandManager.command(command);
+    }
   }
 }

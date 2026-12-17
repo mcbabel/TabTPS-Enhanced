@@ -31,6 +31,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import xyz.jpenilla.tabtps.common.util.PlaceholderValues;
 import xyz.jpenilla.tabtps.common.util.Serializers;
 import xyz.jpenilla.tabtps.folia.TabTPSFolia;
 
@@ -60,17 +61,17 @@ public final class MiniPlaceholdersHook {
       final Method audiencePlaceholder = placeholderMethod(builderClass, "audiencePlaceholder", tagClass);
       final Method globalPlaceholder = placeholderMethod(builderClass, "globalPlaceholder", tagClass);
 
-      final PlaceholderValues values = new PlaceholderValues(plugin);
+      final PlaceholderValues values = new PlaceholderValues(plugin.tabTPS());
       final Object builder = builderMethod.invoke(null, "tabtps");
       for (final String key : PlaceholderValues.PLAYER_KEYS) {
-        add(builder, audiencePlaceholder, key, values, preProcessParsed);
+        add(plugin, builder, audiencePlaceholder, key, values, preProcessParsed);
       }
       for (final String key : PlaceholderValues.GLOBAL_KEYS) {
-        add(builder, globalPlaceholder, key, values, preProcessParsed);
+        add(plugin, builder, globalPlaceholder, key, values, preProcessParsed);
       }
       for (final String key : PlaceholderValues.COLORED_KEYS) {
         final Method method = PlaceholderValues.PLAYER_KEYS.contains(key) ? audiencePlaceholder : globalPlaceholder;
-        add(builder, method, key + PlaceholderValues.COLORED, values, preProcessParsed);
+        add(plugin, builder, method, key + PlaceholderValues.COLORED, values, preProcessParsed);
       }
       authorAndVersion(builderClass, builder, plugin);
 
@@ -92,6 +93,7 @@ public final class MiniPlaceholdersHook {
   }
 
   private static void add(
+    final TabTPSFolia plugin,
     final Object builder,
     final Method method,
     final String key,
@@ -118,7 +120,7 @@ public final class MiniPlaceholdersHook {
       if (audience != null && player == null) {
         return null;
       }
-      final Component value = values.resolve(player, key);
+      final Component value = values.resolve(player == null ? null : plugin.userService().user(player), key);
       return value == null ? null : preProcessParsed.invoke(null, Serializers.MINIMESSAGE.serialize(value));
     });
     method.invoke(builder, key, resolver);

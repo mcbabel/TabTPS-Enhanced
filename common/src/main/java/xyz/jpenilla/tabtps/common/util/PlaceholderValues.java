@@ -21,55 +21,51 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package xyz.jpenilla.tabtps.folia.placeholder;
+package xyz.jpenilla.tabtps.common.util;
 
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import net.kyori.adventure.text.Component;
-import org.bukkit.entity.Player;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import xyz.jpenilla.tabtps.common.User;
 import xyz.jpenilla.tabtps.common.config.Theme;
 import xyz.jpenilla.tabtps.common.module.UptimeModule;
+import xyz.jpenilla.tabtps.common.module.WorldTimeModule;
 import xyz.jpenilla.tabtps.common.service.RegionStatsService;
 import xyz.jpenilla.tabtps.common.service.TickTimeService;
-import xyz.jpenilla.tabtps.common.util.MemoryUtil;
-import xyz.jpenilla.tabtps.common.util.PingUtil;
-import xyz.jpenilla.tabtps.common.util.TPSUtil;
-import xyz.jpenilla.tabtps.folia.TabTPSFolia;
+import xyz.jpenilla.tabtps.common.TabTPS;
 
 import static net.kyori.adventure.text.Component.text;
 
 public final class PlaceholderValues {
-  static final String COLORED = "_colored";
+  public static final String COLORED = "_colored";
   private static final String UNAVAILABLE = "N/A";
 
-  static final List<String> PLAYER_KEYS = Collections.unmodifiableList(Arrays.asList(
-    "tps", "tps_5s", "tps_1m", "tps_5m", "tps_15m", "mspt", "ping"
+  public static final List<String> PLAYER_KEYS = Collections.unmodifiableList(Arrays.asList(
+    "tps", "tps_5s", "tps_1m", "tps_5m", "tps_15m", "mspt", "ping", "world_time"
   ));
-  static final List<String> GLOBAL_KEYS = Collections.unmodifiableList(Arrays.asList(
-    "players", "max_players", "uptime", "lowest_region_tps", "median_region_tps", "highest_region_tps",
+  public static final List<String> GLOBAL_KEYS = Collections.unmodifiableList(Arrays.asList(
+    "players", "max_players", "uptime", "time", "date", "lowest_region_tps", "median_region_tps", "highest_region_tps",
     "cpu_system", "cpu_process", "memory_used", "memory_allocated", "memory_max"
   ));
-  static final List<String> COLORED_KEYS = Collections.unmodifiableList(Arrays.asList(
+  public static final List<String> COLORED_KEYS = Collections.unmodifiableList(Arrays.asList(
     "tps", "tps_5s", "tps_1m", "tps_5m", "tps_15m", "mspt", "ping", "lowest_region_tps", "median_region_tps", "highest_region_tps"
   ));
 
-  private final TabTPSFolia plugin;
+  private final TabTPS tabTPS;
 
-  PlaceholderValues(final @NonNull TabTPSFolia plugin) {
-    this.plugin = plugin;
+  public PlaceholderValues(final @NonNull TabTPS tabTPS) {
+    this.tabTPS = tabTPS;
   }
 
-  @Nullable Component resolve(final @Nullable Player player, final @NonNull String params) {
+  public @Nullable Component resolve(final @Nullable User<?> user, final @NonNull String params) {
     final String key = params.toLowerCase(Locale.ROOT);
     final boolean colored = key.endsWith(COLORED);
     final String name = colored ? key.substring(0, key.length() - COLORED.length()) : key;
-    final User<?> user = player == null ? null : this.plugin.userService().user(player);
-    final TickTimeService ticks = this.plugin.tickTimeService();
+    final TickTimeService ticks = this.tabTPS.platform().tickTimeService();
 
     switch (name) {
       case "tps":
@@ -90,19 +86,26 @@ public final class PlaceholderValues {
         }
         return colored ? PingUtil.coloredPing(user, colors()) : text(user.ping());
       case "players":
-        return text(this.plugin.userService().onlinePlayers());
+        return text(this.tabTPS.platform().userService().onlinePlayers());
       case "max_players":
-        return text(this.plugin.maxPlayers());
+        return text(this.tabTPS.platform().maxPlayers());
       case "uptime":
-        return text(UptimeModule.format(this.plugin.tabTPS().uptime()));
+        return text(UptimeModule.format(this.tabTPS.uptime()));
+      case "time":
+        return text(DateTimes.time(this.tabTPS.configManager().pluginSettings().timeFormat()));
+      case "date":
+        return text(DateTimes.date(this.tabTPS.configManager().pluginSettings().dateFormat()));
+      case "world_time":
+        final long ticksOfDay = user == null ? -1 : this.tabTPS.platform().worldTime(user);
+        return text(ticksOfDay < 0 ? UNAVAILABLE : WorldTimeModule.format(ticksOfDay));
       case "lowest_region_tps":
       case "median_region_tps":
       case "highest_region_tps":
         return this.regionTps(name, colored);
       case "cpu_system":
-        return text(this.plugin.tabTPS().cpuMonitor().recentSystemCpuLoadSnapshot());
+        return text(this.tabTPS.cpuMonitor().recentSystemCpuLoadSnapshot());
       case "cpu_process":
-        return text(this.plugin.tabTPS().cpuMonitor().recentProcessCpuLoadSnapshot());
+        return text(this.tabTPS.cpuMonitor().recentProcessCpuLoadSnapshot());
       case "memory_used":
         return text(MemoryUtil.usedMemory());
       case "memory_allocated":
@@ -115,7 +118,7 @@ public final class PlaceholderValues {
   }
 
   private @NonNull Component regionTps(final @NonNull String name, final boolean colored) {
-    final RegionStatsService stats = this.plugin.regionStatsService();
+    final RegionStatsService stats = this.tabTPS.platform().regionStatsService();
     if (stats == null) {
       return text(UNAVAILABLE);
     }

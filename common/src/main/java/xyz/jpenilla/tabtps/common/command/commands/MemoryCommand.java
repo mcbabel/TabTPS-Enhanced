@@ -55,7 +55,7 @@ public final class MemoryCommand extends TabTPSCommand {
 
   @Override
   public void register() {
-    this.commands.register(this.commandManager.commandBuilder("memory", "mem", "ram")
+    this.commands.register(this.commands.withAliases("memory", "mem", "ram")
       .permission(Constants.PERMISSION_COMMAND_TICKINFO)
       .commandDescription(richDescription(Messages.COMMAND_MEMORY_DESCRIPTION.plain()))
       .handler(this::executeMemory));

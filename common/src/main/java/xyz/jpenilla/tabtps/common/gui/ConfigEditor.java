@@ -37,7 +37,7 @@ import org.spongepowered.configurate.hocon.HoconConfigurationLoader;
 
 final class ConfigEditor {
   static final List<String> MODULES = Collections.unmodifiableList(Arrays.asList(
-    "tps", "mspt", "ping", "players", "cpu", "memory", "uptime",
+    "tps", "mspt", "ping", "players", "cpu", "memory", "uptime", "time", "date", "world_time",
     "lowest_region_tps", "median_region_tps", "highest_region_tps", "mob_caps"
   ));
 

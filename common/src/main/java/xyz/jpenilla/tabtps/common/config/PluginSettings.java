@@ -23,9 +23,11 @@
  */
 package xyz.jpenilla.tabtps.common.config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -34,6 +36,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.minecraft.extras.MinecraftHelp;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 import org.spongepowered.configurate.objectmapping.meta.Comment;
+import xyz.jpenilla.tabtps.common.util.Constants;
 
 @ConfigSerializable
 public final class PluginSettings {
@@ -85,7 +88,7 @@ public final class PluginSettings {
   }
 
   @Comment("Send TPS, MSPT and player counts to the TabTPS Velocity plugin every few seconds, so /networktps on the proxy can show them\n"
-    + "Plugin only, not on Forge. Needs at least one player on this server, because the data travels through a player connection")
+    + "Plugin only. Needs at least one player on this server, because the data travels through a player connection")
   private boolean sendStatsToProxy = false;
 
   public boolean sendStatsToProxy() {
@@ -105,6 +108,43 @@ public final class PluginSettings {
 
   public boolean menuSounds() {
     return this.menuSounds;
+  }
+
+  @Comment("The prefix in front of TabTPS chat messages, in MiniMessage format")
+  private String prefix = Constants.PREFIX_MINIMESSAGE;
+
+  public @NonNull String prefix() {
+    return this.prefix == null ? Constants.PREFIX_MINIMESSAGE : this.prefix;
+  }
+
+  @Comment("Number of decimal places for TPS, MSPT and other values")
+  private int decimalPlaces = 2;
+
+  public int decimalPlaces() {
+    return Math.max(0, Math.min(4, this.decimalPlaces));
+  }
+
+  @Comment("Format of the time module, see https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/format/DateTimeFormatter.html")
+  private String timeFormat = "HH:mm";
+
+  public @NonNull String timeFormat() {
+    return this.timeFormat == null ? "HH:mm" : this.timeFormat;
+  }
+
+  @Comment("Format of the date module, same patterns as time-format")
+  private String dateFormat = "yyyy-MM-dd";
+
+  public @NonNull String dateFormat() {
+    return this.dateFormat == null ? "yyyy-MM-dd" : this.dateFormat;
+  }
+
+  @Comment("Commands of TabTPS to turn off, for example [\"ping\", \"pingall\", \"memory\"]\n"
+    + "Possible values: tickinfo, mspt, tps, memory, mem, ram, ping, pingall, toggle, mobcaps, regions, gui, about, help, reload\n"
+    + "/tabtps reload does not apply changes here, restart the server")
+  private Set<String> disabledCommands = new LinkedHashSet<>();
+
+  public @NonNull Set<String> disabledCommands() {
+    return this.disabledCommands == null ? new LinkedHashSet<>() : this.disabledCommands;
   }
 
   public @NonNull HelpColors helpColors() {
@@ -168,6 +208,14 @@ public final class PluginSettings {
 
     @Comment("Discord webhook URL to also send alerts to Discord, leave empty to only alert in game and in the console")
     private String discordWebhook = "";
+
+    @Comment("Console commands to run when an alert is sent, for example [\"spark profiler start --timeout 60\"]\n"
+      + "<tps> and <mspt> are replaced with the current values")
+    private List<String> commands = new ArrayList<>();
+
+    public @NonNull List<String> commands() {
+      return this.commands == null ? new ArrayList<>() : this.commands;
+    }
 
     public boolean enabled() {
       return this.enabled;

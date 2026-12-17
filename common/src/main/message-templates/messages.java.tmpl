@@ -46,11 +46,8 @@ for (prop in keys.sort()) {
     return BUNDLE_NAME;
   }
 
-  public static void load() {
-    TranslatableProvider.loadBundle(
-      BUNDLE_NAME //,
-      // ${className}.class
-    );
+  public static void load(final java.nio.file.Path overrides) {
+    TranslatableProvider.loadBundle(BUNDLE_NAME, overrides);
   }
 
   private ${className}() {

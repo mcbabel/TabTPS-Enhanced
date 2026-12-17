@@ -71,6 +71,17 @@ public interface TabTPSPlatform<P, U extends User<P>> {
   default void showDialog(final @NonNull User<?> user, final @NonNull String dialog) {
   }
 
+  default void runConsoleCommand(final @NonNull String command) {
+  }
+
+  default boolean canSee(final @NonNull Commander viewer, final @NonNull User<?> target) {
+    return true;
+  }
+
+  default long worldTime(final @NonNull User<?> user) {
+    return -1;
+  }
+
   default boolean customClicksSupported() {
     return false;
   }

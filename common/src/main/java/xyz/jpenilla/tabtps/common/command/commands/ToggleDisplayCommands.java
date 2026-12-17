@@ -84,16 +84,18 @@ public final class ToggleDisplayCommands extends TabTPSCommand {
       .handler(context -> this.toggle(context.sender(), handler.apply(context.sender()), command, enabled, disabled)));
 
     this.commands.register(toggle
-      .required("player", stringParser(), SuggestionProvider.blockingStrings((context, input) -> this.playerNames()))
+      .required("player", stringParser(), SuggestionProvider.blockingStrings((context, input) -> this.playerNames(context.sender())))
       .permission(Constants.PERMISSION_COMMAND_TOGGLE_OTHERS)
       .commandDescription(richDescription(description.plain()))
       .handler(context -> this.toggleOther(context, settings, handler, command, enabled, disabled)));
   }
 
-  private @NonNull List<String> playerNames() {
+  private @NonNull List<String> playerNames(final Commander viewer) {
     final List<String> names = new ArrayList<>();
     for (final User<?> user : this.tabTPS.platform().userService().onlineUsers()) {
-      names.add(user.name());
+      if (this.tabTPS.platform().canSee(viewer, user)) {
+        names.add(user.name());
+      }
     }
     return names;
   }
@@ -109,7 +111,7 @@ public final class ToggleDisplayCommands extends TabTPSCommand {
     final String name = context.get("player");
     User<?> target = null;
     for (final User<?> user : this.tabTPS.platform().userService().onlineUsers()) {
-      if (user.name().equalsIgnoreCase(name)) {
+      if (user.name().equalsIgnoreCase(name) && this.tabTPS.platform().canSee(context.sender(), user)) {
         target = user;
         break;
       }

@@ -50,7 +50,9 @@ final class Pages {
     Setting.number("rate_actionbar", Messages.GUI_SETTING_RATE_ACTIONBAR, "clock", 50, 2000, 50, true, "update-rates", "action-bar"),
     Setting.number("rate_bossbar", Messages.GUI_SETTING_RATE_BOSSBAR, "clock", 50, 2000, 50, true, "update-rates", "boss-bar"),
     Setting.choice("gui_style", Messages.GUI_SETTING_GUI_STYLE, "chest", tabTPS -> Arrays.asList("auto", "dialog", "chest"), "gui-style"),
-    Setting.toggle("menu_sounds", Messages.GUI_SETTING_MENU_SOUNDS, "note_block", "menu-sounds")
+    Setting.toggle("menu_sounds", Messages.GUI_SETTING_MENU_SOUNDS, "note_block", "menu-sounds"),
+    Setting.number("decimal_places", Messages.GUI_SETTING_DECIMAL_PLACES, "comparator", 0, 4, 1, true, "decimal-places"),
+    Setting.text("prefix", Messages.GUI_SETTING_PREFIX, "name_tag", "prefix")
   ));
 
   static final List<Setting> LAG_SETTINGS = Collections.unmodifiableList(Arrays.asList(
@@ -151,6 +153,12 @@ final class Pages {
         return Messages.GUI_MODULE_MEMORY;
       case "uptime":
         return Messages.GUI_MODULE_UPTIME;
+      case "time":
+        return Messages.GUI_MODULE_TIME;
+      case "date":
+        return Messages.GUI_MODULE_DATE;
+      case "world_time":
+        return Messages.GUI_MODULE_WORLD_TIME;
       case "lowest_region_tps":
         return Messages.GUI_MODULE_LOWEST_REGION_TPS;
       case "median_region_tps":
@@ -178,6 +186,11 @@ final class Pages {
         return "chest_minecart";
       case "uptime":
         return "recovery_compass";
+      case "time":
+      case "world_time":
+        return "clock";
+      case "date":
+        return "writable_book";
       case "lowest_region_tps":
       case "median_region_tps":
       case "highest_region_tps":

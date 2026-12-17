@@ -42,7 +42,9 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.SenderMapper;
+import org.incendo.cloud.brigadier.argument.BrigadierMappings;
 import org.incendo.cloud.bukkit.CloudBukkitCapabilities;
+import org.incendo.cloud.bukkit.parser.selector.MultiplePlayerSelectorParser;
 import org.incendo.cloud.execution.ExecutionCoordinator;
 import org.incendo.cloud.paper.LegacyPaperCommandManager;
 import org.slf4j.Logger;
@@ -77,6 +79,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   private TabTPS tabTPS;
   private @Nullable Metrics metrics;
   private LegacyPaperCommandManager<Commander> commandManager;
+  private boolean nativeCommands;
   private UserService<Player, FoliaUser> userService;
   private TickTimeService tickTimeService;
   private @Nullable FoliaRegionStatsService regionStatsService;
@@ -232,6 +235,8 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
     if (this.commandManager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
       try {
         this.commandManager.registerBrigadier();
+        usePlayerSuggestions(this.commandManager.brigadierManager().mappings());
+        this.nativeCommands = true;
         return;
       } catch (final RuntimeException | LinkageError e) {
         this.logger.warn("Brigadier is not available on this server version, commands work without argument hints: {}", e.toString());
@@ -240,6 +245,23 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
     if (this.commandManager.hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) {
       this.commandManager.registerAsynchronousCompletions();
     }
+  }
+
+  @SuppressWarnings("unchecked")
+  private static <S> void usePlayerSuggestions(final BrigadierMappings<Commander, S> mappings) {
+    final Class<MultiplePlayerSelectorParser<Commander>> selector = (Class<MultiplePlayerSelectorParser<Commander>>) (Class<?>) MultiplePlayerSelectorParser.class;
+    final var mapping = mappings.mapping(selector);
+    if (mapping != null) {
+      mappings.registerMapping(selector, mapping.withNativeSuggestions(false));
+    }
+  }
+
+  public boolean nativeCommands() {
+    return this.nativeCommands;
+  }
+
+  public @NonNull CommandSender commandSender(final @NonNull Commander commander) {
+    return this.commandManager.senderMapper().reverse(commander);
   }
 
   private void registerCommands() {
@@ -294,6 +316,29 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   @Override
   public void showDialog(final @NonNull User<?> user, final @NonNull String dialog) {
     this.gui.showDialog(user, dialog);
+  }
+
+  @Override
+  public void runConsoleCommand(final @NonNull String command) {
+    final Runnable task = () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+    if (regionizedServer()) {
+      Bukkit.getGlobalRegionScheduler().execute(this, task);
+    } else {
+      Bukkit.getScheduler().runTask(this, task);
+    }
+  }
+
+  @Override
+  public boolean canSee(final @NonNull Commander viewer, final @NonNull User<?> target) {
+    if (viewer instanceof User && ((User<?>) viewer).base() instanceof Player && target.base() instanceof Player) {
+      return ((Player) ((User<?>) viewer).base()).canSee((Player) target.base());
+    }
+    return true;
+  }
+
+  @Override
+  public long worldTime(final @NonNull User<?> user) {
+    return user.base() instanceof Player ? ((Player) user.base()).getWorld().getTime() : -1;
   }
 
   @Override

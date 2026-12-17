@@ -49,12 +49,17 @@ public final class GuiCommand extends TabTPSCommand {
 
   @Override
   public void register() {
+    final boolean guiEnabled = this.commands.enabled("gui");
+    final boolean helpEnabled = this.commands.enabled("help");
+    if (!guiEnabled && !helpEnabled) {
+      return;
+    }
     this.commands.register(this.commands.rootBuilder()
-      .commandDescription(richDescription(Messages.COMMAND_GUI_DESCRIPTION.plain()))
+      .commandDescription(richDescription(guiEnabled ? Messages.COMMAND_GUI_DESCRIPTION.plain() : Messages.COMMAND_HELP_DESCRIPTION.plain()))
       .handler(ctx -> {
-        if (ctx.sender() instanceof User && ctx.sender().hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
+        if (guiEnabled && ctx.sender() instanceof User && ctx.sender().hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
           this.gui.open((User<?>) ctx.sender(), "main");
-        } else {
+        } else if (helpEnabled) {
           this.commands.commandManager().commandExecutor().executeCommand(ctx.sender(), "tabtps help");
         }
       }));

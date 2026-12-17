@@ -264,6 +264,19 @@ public final class TabTPSForge implements TabTPSPlatform<ServerPlayer, ForgeUser
   }
 
   @Override
+  public void runConsoleCommand(final @NonNull String command) {
+    final MinecraftServer current = this.server;
+    if (current != null) {
+      current.execute(() -> current.getCommands().performPrefixedCommand(current.createCommandSourceStack(), command));
+    }
+  }
+
+  @Override
+  public long worldTime(final @NonNull User<?> user) {
+    return user.base() instanceof ServerPlayer player ? player.level().getDayTime() : -1;
+  }
+
+  @Override
   public int maxPlayers() {
     final MinecraftServer current = this.server;
     return current == null ? 0 : current.getPlayerList().getMaxPlayers();

@@ -48,6 +48,9 @@ public final class ModuleType<T extends Module> {
   public static final ModuleType<MedianRegionTPSModule> MEDIAN_REGION_TPS = withoutPlayer(MedianRegionTPSModule.class, MedianRegionTPSModule::new, "median_region_tps");
   public static final ModuleType<HighestRegionTPSModule> HIGHEST_REGION_TPS = withoutPlayer(HighestRegionTPSModule.class, HighestRegionTPSModule::new, "highest_region_tps");
   public static final ModuleType<UptimeModule> UPTIME = withoutPlayer(UptimeModule.class, UptimeModule::new, "uptime");
+  public static final ModuleType<TimeModule> TIME = withoutPlayer(TimeModule.class, TimeModule::new, "time");
+  public static final ModuleType<DateModule> DATE = withoutPlayer(DateModule.class, DateModule::new, "date");
+  public static final ModuleType<WorldTimeModule> WORLD_TIME = withPlayer(WorldTimeModule.class, WorldTimeModule::new, "world_time");
   public static final ModuleType<MobCapModule> MOB_CAPS = withPlayer(MobCapModule.class, (tabTPS, theme, user) -> new MobCapModule(tabTPS, theme, user, null), "mob_caps");
 
   static {

@@ -25,19 +25,24 @@ package xyz.jpenilla.tabtps.common.util;
 
 import com.google.common.collect.ImmutableSet;
 import java.io.IOException;
+import java.io.Reader;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.MessageFormat;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.MissingResourceException;
+import java.util.Properties;
 import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 import java.util.Set;
@@ -112,18 +117,85 @@ public final class TranslatableProvider implements ComponentLike {
     return bundleName + '/' + key;
   }
 
-  public static void loadBundle(final String bundleName) {
+  public static synchronized void loadBundle(final String bundleName, final Path overrides) {
     final TranslationRegistry registry = TranslationRegistry.create(Key.key("tabtps", bundleName));
     registry.defaultLocale(DEFAULT_LOCALE);
 
+    final String fileName = bundleName.substring(bundleName.lastIndexOf('.') + 1);
+    final Set<String> overridden = registerOverrides(registry, overrides, fileName, bundleName);
     registerAll(
       registry,
       availableLocales(bundleName),
       bundleName,
-      false
+      false,
+      overridden
     );
+    writeOverrideTemplate(overrides.resolve(fileName + PROPERTIES_EXTENSION), bundleName);
 
+    final TranslationRegistry previous = REGISTRIES.put(bundleName, registry);
+    if (previous != null) {
+      GlobalTranslator.translator().removeSource(previous);
+    }
     GlobalTranslator.translator().addSource(registry);
+  }
+
+  private static final Map<String, TranslationRegistry> REGISTRIES = new HashMap<>();
+
+  private static Set<String> registerOverrides(final TranslationRegistry registry, final Path directory, final String fileName, final String bundleName) {
+    final Set<String> overridden = new HashSet<>();
+    if (!Files.isDirectory(directory)) {
+      return overridden;
+    }
+    try (Stream<Path> files = Files.list(directory)) {
+      files.filter(file -> {
+        final String name = file.getFileName().toString();
+        return name.endsWith(PROPERTIES_EXTENSION) && (name.equals(fileName + PROPERTIES_EXTENSION) || name.startsWith(fileName + "_"));
+      }).forEach(file -> {
+        final String name = file.getFileName().toString();
+        final String suffix = name.substring(fileName.length(), name.length() - PROPERTIES_EXTENSION.length());
+        final Locale locale = suffix.isEmpty() ? DEFAULT_LOCALE : Translator.parseLocale(suffix.substring(1));
+        if (locale == null) {
+          LOGGER.warn("Ignoring message file '{}', its name does not end in a language code.", file);
+          return;
+        }
+        final Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+          properties.load(reader);
+        } catch (final IOException | IllegalArgumentException ex) {
+          LOGGER.warn("Failed to read message file '{}'.", file, ex);
+          return;
+        }
+        for (final String key : properties.stringPropertyNames()) {
+          try {
+            registry.register(formatKey(bundleName, key), locale, new MessageFormat(properties.getProperty(key), locale));
+            overridden.add(locale + "|" + key);
+          } catch (final IllegalArgumentException ex) {
+            LOGGER.warn("Failed to load message '{}' from '{}': {}", key, file, ex.getMessage());
+          }
+        }
+      });
+    } catch (final IOException ex) {
+      LOGGER.warn("Failed to read message overrides from '{}'.", directory, ex);
+    }
+    return overridden;
+  }
+
+  private static void writeOverrideTemplate(final Path file, final String bundleName) {
+    if (Files.exists(file)) {
+      return;
+    }
+    final ResourceBundle bundle = PropertyResourceBundle.getBundle(bundleName, Locale.ROOT, TranslatableProvider.class.getClassLoader());
+    final StringBuilder text = new StringBuilder()
+      .append("# Change any message of TabTPS here. Remove the # in front of a line and edit its text,\n")
+      .append("# then run /tabtps reload. Messages for another language go into a file like messages_de.properties.\n")
+      .append("# Placeholders like {0} are filled in by TabTPS, and text uses MessageFormat, so write '' for a single quote.\n\n");
+    bundle.keySet().stream().sorted().forEach(key -> text.append("#").append(key).append("=").append(bundle.getString(key).replace("\n", "\\n")).append('\n'));
+    try {
+      Files.createDirectories(file.getParent());
+      Files.write(file, text.toString().getBytes(StandardCharsets.UTF_8));
+    } catch (final IOException ex) {
+      LOGGER.warn("Failed to write the message template '{}'.", file, ex);
+    }
   }
 
   private static final boolean HAS_LIST_OF;
@@ -139,7 +211,7 @@ public final class TranslatableProvider implements ComponentLike {
     HAS_LIST_OF = hasListOf;
   }
 
-  private static void registerAll(final TranslationRegistry registry, final Set<Locale> locales, final String bundleName, final boolean escapeSingleQuotes) {
+  private static void registerAll(final TranslationRegistry registry, final Set<Locale> locales, final String bundleName, final boolean escapeSingleQuotes, final Set<String> skip) {
     for (final Locale locale : locales) {
       final ResourceBundle bundle;
       // custom Control not supported in named modules, so don't try and use one where it's not needed (JRE 9+)
@@ -149,6 +221,9 @@ public final class TranslatableProvider implements ComponentLike {
         bundle = PropertyResourceBundle.getBundle(bundleName, locale, TranslatableProvider.class.getClassLoader(), UTF8ResourceBundleControl.get());
       }
       for (final String key : bundle.keySet()) {
+        if (skip.contains(locale + "|" + key)) {
+          continue;
+        }
         try {
           registry.register(
             formatKey(bundleName, key),

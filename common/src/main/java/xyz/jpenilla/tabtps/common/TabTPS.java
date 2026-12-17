@@ -54,6 +54,8 @@ import xyz.jpenilla.tabtps.common.util.Components;
 import xyz.jpenilla.tabtps.common.util.Constants;
 import xyz.jpenilla.tabtps.common.util.DaemonThreadFactory;
 import xyz.jpenilla.tabtps.common.util.LagAlerts;
+import xyz.jpenilla.tabtps.common.util.Serializers;
+import xyz.jpenilla.tabtps.common.util.TPSUtil;
 import xyz.jpenilla.tabtps.common.util.UpdateChecker;
 
 import static net.kyori.adventure.text.Component.space;
@@ -77,9 +79,10 @@ public final class TabTPS {
   public TabTPS(final @NonNull TabTPSPlatform<?, ?> platform) {
     this.platform = platform;
     try {
-      Messages.load();
+      Messages.load(platform.dataDirectory().resolve("messages"));
       this.configManager = new ConfigManager(platform.dataDirectory());
       this.configManager.load();
+      this.applySettings();
       final ScheduledThreadPoolExecutor ex = new ScheduledThreadPoolExecutor(4, new DaemonThreadFactory("TabTPS-Worker"));
       ex.setRemoveOnCancelPolicy(true);
       this.executor = Executors.unconfigurableScheduledExecutorService(ex);
@@ -111,8 +114,21 @@ public final class TabTPS {
     } catch (final IOException e) {
       throw new IllegalStateException("Failed to reload configs", e);
     }
+    Messages.load(this.platform.dataDirectory().resolve("messages"));
+    this.applySettings();
     this.platform.userService().reload();
     this.platform().onReload();
+  }
+
+  private void applySettings() {
+    final PluginSettings settings = this.configManager.pluginSettings();
+    try {
+      Constants.PREFIX = Serializers.MINIMESSAGE.deserialize(settings.prefix());
+    } catch (final RuntimeException e) {
+      this.platform.logger().warn("Invalid prefix in main.conf, using the default one: {}", e.getMessage());
+      Constants.PREFIX = Serializers.MINIMESSAGE.deserialize(Constants.PREFIX_MINIMESSAGE);
+    }
+    TPSUtil.decimalPlaces(settings.decimalPlaces());
   }
 
   private void registerCommands() {

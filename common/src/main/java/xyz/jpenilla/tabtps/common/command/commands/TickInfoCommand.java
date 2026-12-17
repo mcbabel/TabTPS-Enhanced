@@ -75,7 +75,7 @@ public final class TickInfoCommand extends TabTPSCommand {
 
   @Override
   public void register() {
-    this.commands.register(this.commandManager.commandBuilder("tickinfo", "mspt", "tps")
+    this.commands.register(this.commands.withAliases("tickinfo", "mspt", "tps")
       .permission(Constants.PERMISSION_COMMAND_TICKINFO)
       .commandDescription(richDescription(Messages.COMMAND_TICKINFO_DESCRIPTION.plain()))
       .handler(this::executeTickInfo));

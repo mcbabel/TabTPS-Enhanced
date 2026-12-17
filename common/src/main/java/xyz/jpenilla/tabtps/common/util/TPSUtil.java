@@ -47,10 +47,15 @@ public final class TPSUtil {
   private static final DecimalFormat FORMAT = new DecimalFormat("0.00");
   private static final LongPredicate NOT_ZERO = l -> l != 0;
 
+  public static synchronized void decimalPlaces(final int places) {
+    FORMAT.setMaximumFractionDigits(places);
+    FORMAT.setMinimumFractionDigits(places);
+  }
+
   private TPSUtil() {
   }
 
-  public static @NonNull String formatDouble(final double value) {
+  public static synchronized @NonNull String formatDouble(final double value) {
     return FORMAT.format(value);
   }
 

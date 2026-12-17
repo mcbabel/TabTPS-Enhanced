@@ -30,6 +30,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import xyz.jpenilla.tabtps.common.util.PlaceholderValues;
 import xyz.jpenilla.tabtps.common.util.Serializers;
 import xyz.jpenilla.tabtps.folia.TabTPSFolia;
 
@@ -39,7 +40,7 @@ public final class TabTPSPlaceholders extends PlaceholderExpansion {
 
   public TabTPSPlaceholders(final @NonNull TabTPSFolia plugin) {
     this.plugin = plugin;
-    this.values = new PlaceholderValues(plugin);
+    this.values = new PlaceholderValues(plugin.tabTPS());
   }
 
   @Override
@@ -65,7 +66,7 @@ public final class TabTPSPlaceholders extends PlaceholderExpansion {
   @Override
   public @Nullable String onRequest(final @Nullable OfflinePlayer offlinePlayer, final @NonNull String params) {
     final Player player = offlinePlayer == null ? null : offlinePlayer.getPlayer();
-    final Component value = this.values.resolve(player, params);
+    final Component value = this.values.resolve(player == null ? null : this.plugin.userService().user(player), params);
     return value == null ? null : Serializers.LEGACY_SECTION.serialize(value);
   }
 }
