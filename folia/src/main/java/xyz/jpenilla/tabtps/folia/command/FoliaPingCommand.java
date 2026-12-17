@@ -24,8 +24,12 @@
  */
 package xyz.jpenilla.tabtps.folia.command;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -84,7 +88,7 @@ public final class FoliaPingCommand extends PingCommand {
       final CommandSender sender = this.plugin.commandSender(context.sender());
       if (this.canUseSelectors(sender)) {
         try {
-          for (final Entity entity : Bukkit.selectEntities(sender, name)) {
+          for (final Entity entity : this.selectPlayers(sender, name)) {
             if (entity instanceof Player player) {
               players.add(this.plugin.userService().user(player));
             }
@@ -99,6 +103,36 @@ public final class FoliaPingCommand extends PingCommand {
       }
     }
     this.pingTargets(context.sender(), players, name, context.get("page"));
+  }
+
+  private List<? extends Entity> selectPlayers(final CommandSender sender, final String input) {
+    try {
+      return Bukkit.selectEntities(sender, input);
+    } catch (final NoSuchElementException missingParseContext) {
+      try {
+        final StringReader reader = new StringReader(input);
+        final Object parser = Class.forName("net.minecraft.commands.arguments.selector.EntitySelectorParser")
+          .getConstructor(StringReader.class, boolean.class).newInstance(reader, true);
+        final Object selector = parser.getClass().getMethod("parse").invoke(parser);
+        if (reader.canRead()) {
+          return List.of();
+        }
+        final Object source = Class.forName("org.bukkit.craftbukkit.command.VanillaCommandWrapper")
+          .getMethod("getListener", CommandSender.class).invoke(null, sender);
+        final List<?> players = (List<?>) selector.getClass()
+          .getMethod("findPlayers", Class.forName("net.minecraft.commands.CommandSourceStack")).invoke(selector, source);
+        final List<Player> selected = new ArrayList<>();
+        for (final Object player : players) {
+          selected.add((Player) player.getClass().getMethod("getBukkitEntity").invoke(player));
+        }
+        return selected;
+      } catch (final ReflectiveOperationException e) {
+        if (!(e instanceof InvocationTargetException && e.getCause() instanceof CommandSyntaxException)) {
+          this.plugin.logger().warn("Failed to resolve player selector on Spigot", e);
+        }
+        return List.of();
+      }
+    }
   }
 
   private void onPingTargets(final @NonNull CommandContext<Commander> context) {
