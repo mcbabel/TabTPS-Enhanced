@@ -1,6 +1,6 @@
 plugins {
   id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-  id("net.minecraftforge.gradle") version "7.0.40"
+  id("net.minecraftforge.gradle") version "7.0.42"
 }
 
 dependencyResolutionManagement {

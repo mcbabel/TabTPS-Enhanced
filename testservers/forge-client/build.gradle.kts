@@ -3,7 +3,7 @@ plugins {
   id("net.minecraftforge.gradle")
 }
 
-val forgeVersion = providers.gradleProperty("forgeVersion").getOrElse("26.3-66.1.5")
+val forgeVersion = providers.gradleProperty("forgeVersion").getOrElse("26.4-67.0.6")
 val javaVersion = providers.gradleProperty("javaVersion").getOrElse("25").toInt()
 val runDir = layout.projectDirectory.dir("run/$forgeVersion")
 

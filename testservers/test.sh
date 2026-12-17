@@ -29,22 +29,30 @@ fetch() {
     local rev=${source#buildtools:}
     local bt="$root/work/buildtools-$rev"
     mkdir -p "$bt"
-    curl -sSL -o "$bt/BuildTools.jar" https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar || return 1
+    curl -fsSL --retry 2 -o "$bt/BuildTools.jar" https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar || return 1
     (cd "$bt" && "$java" -Xmx2G -jar BuildTools.jar --rev "$rev" --compile spigot --output-dir out > buildtools.log 2>&1) || { echo "BuildTools failed, see $bt/buildtools.log"; return 1; }
-    mv "$bt"/out/spigot-*.jar server.jar
+    mv "$bt"/out/spigot-*.jar server.jar || return 1
     rm -rf "$bt"
     echo "-jar server.jar --nogui" > launch.args
     return
   fi
   if [[ $source == forge:* ]]; then
     local forge=${source#forge:}
-    curl -sSL -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar" || return 1
+    curl -fsSL --retry 2 -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar" || return 1
     "$java" -jar installer.jar --installServer . > install.log 2>&1 || { echo "Forge installer failed, see $(pwd)/install.log"; return 1; }
     rm -f installer.jar installer.jar.log
     echo "@libraries/net/minecraftforge/forge/$forge/unix_args.txt nogui" > launch.args
     return
   fi
-  curl -sSL -o server.jar "$source" || return 1
+  if [[ $source == fabric:* ]]; then
+    local mc=${name#fabric-}
+    curl -fsSL --retry 2 -o server.jar "https://meta.fabricmc.net/v2/versions/loader/$mc/0.20.1/1.1.2/server/jar" || return 1
+    curl -fsSL --retry 2 -o mods/fabric-api.jar "${source#fabric:}" || return 1
+    echo "$sha  mods/fabric-api.jar" | sha512sum -c --quiet || return 1
+    echo "-jar server.jar nogui" > launch.args
+    return
+  fi
+  curl -fsSL --retry 2 -o server.jar "$source" || return 1
   if [ "$sha" != "-" ]; then
     echo "$sha  server.jar" | sha256sum -c --quiet || { echo "Checksum mismatch for server.jar"; return 1; }
   fi
@@ -57,11 +65,12 @@ run() {
   java=$(java_for "$version")
   if [ -z "$java" ]; then
     printf '%-14s SKIPPED (no Java %s found, set JAVA%s)\n' "$name" "$version" "$version"
-    return
+    return 1
   fi
-  if [[ $name == forge-* ]]; then
-    local mc=${name#forge-}
-    jar=$(newest_jar "../forge/$mc/build/libs/tabtps-forge-mc$mc-*.jar")
+  if [[ $name == forge-* || $name == fabric-* ]]; then
+    local loader=${name%%-*} mc=${name#*-}
+    case $mc in 26.1|26.1.1) mc=26.1.2 ;; esac
+    jar=$(newest_jar "../$loader/$mc/build/libs/tabtps-$loader-mc$mc-*.jar")
     folder=mods
   elif [[ $name == velocity-* ]]; then
     jar=$(newest_jar "../velocity/build/libs/tabtps-velocity-*.jar")
@@ -70,11 +79,11 @@ run() {
     jar=$(newest_jar "../folia/build/libs/tabtps-enhanced-*.jar")
     folder=plugins
   fi
-  if [ -z "$jar" ]; then
+  if [ -z "$jar" ] && [ -z "${NO_JAR:-}" ]; then
     printf '%-14s SKIPPED (no jar built, run ./gradlew build first)\n' "$name"
-    return
+    return 1
   fi
-  jar=$(realpath "$jar")
+  [ -n "${NO_JAR:-}" ] || jar=$(realpath "$jar")
   local dir="$root/work/$name"
   rm -rf "$dir"
   mkdir -p "$dir/$folder"
@@ -82,48 +91,78 @@ run() {
   if ! fetch "$source" "$sha" "$java"; then
     printf '%-14s DOWNLOAD FAILED\n' "$name"
     cd "$root" && rm -rf "$dir"
-    return
+    return 1
   fi
-  cp "$jar" "$folder/"
+  if [ -z "${NO_JAR:-}" ]; then
+    cp "$jar" "$folder/" || return 1
+  fi
   if [[ $name == velocity-* ]]; then
     echo "-jar server.jar" > launch.args
   fi
   for url in ${EXTRA_PLUGINS:-}; do
-    curl -sSL -o "$folder/$(basename "$url")" "$url"
+    curl -fsSL --retry 2 -o "$folder/$(basename "$url")" "$url" || return 1
   done
   if [ -n "${PRESEED:-}" ]; then
-    cp -r "$PRESEED"/. "$dir/"
+    cp -r "$PRESEED"/. "$dir/" || return 1
   fi
   echo eula=true > eula.txt
-  printf 'online-mode=false\nserver-port=%s\nview-distance=4\nsimulation-distance=4\nlevel-type=minecraft\\:flat\n' "${PORT:-25599}" > server.properties
-  : > cmd.txt
-  (tail -n +1 -f "$dir/cmd.txt" | "$java" -Dtabtps.testserver="$dir" -Xms1G -Xmx2G $(cat launch.args) > console.log 2>&1) &
-  local server=$!
-  timeout 300 bash -c 'until grep -qE "Done \(|Failed to start|Encountered an unexpected exception|Crash report saved" console.log; do sleep 1; done'
+  printf 'server-ip=127.0.0.1\nonline-mode=false\nserver-port=%s\nview-distance=4\nsimulation-distance=4\nlevel-type=minecraft\\:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:grass_block","height":3}],"biome":"minecraft:plains"}\n' "${PORT:-25599}" > server.properties
+  if [[ $name == velocity-* && ! -e velocity.toml ]]; then
+    printf 'bind = "127.0.0.1:%s"\n' "${PORT:-25599}" > velocity.toml
+  fi
+  if [[ $name == leaf-26.2 || $name == leaf-26.3 ]] && [ ! -f config/leaf-loader.yml ]; then
+    "$java" -Xmx1G -jar server.jar --nogui > loader.log 2>&1 || return 1
+    [ -s config/leaf-loader.yml ] || return 1
+  fi
+  : > console.log
+  mkfifo cmd.txt || return 1
+  exec 3<> cmd.txt
+  "$java" -Dtabtps.testserver="$dir" -Xms512M -Xmx2G $(cat launch.args) <&3 > console.log 2>&1 &
+  local server=$! deadline=$((SECONDS + 300))
+  until grep -qE 'Done \(|Failed to start|Encountered an unexpected exception|Crash report saved|Failed to load datapacks' console.log; do
+    kill -0 "$server" 2>/dev/null && (( SECONDS < deadline )) || break
+    sleep 1
+  done
   local commands=("tickinfo" "tabtps reload" "tickinfo" "memory" "tabtps about" "ping" "pingall")
+  if [ -n "${NO_JAR:-}" ]; then
+    commands=()
+  elif [[ $name == velocity-* ]]; then
+    commands=("networktps" "ntps")
+  elif [ "$folder" = plugins ]; then
+    commands+=("ping @a")
+  fi
   if [ -n "${EXTRA_COMMANDS:-}" ]; then
     IFS=';' read -r -a extra <<< "$EXTRA_COMMANDS"
     commands+=("${extra[@]}")
   fi
-  for command in "${commands[@]}"; do
-    echo "$command" >> cmd.txt
-    sleep 2
-  done
-  echo stop >> cmd.txt
-  timeout 120 bash -c "while pgrep -f '[t]abtps.testserver=$dir' > /dev/null; do sleep 1; done"
-  pkill -f "[t]abtps.testserver=$dir" 2>/dev/null
-  pkill -f "[t]ail -n \+1 -f $dir/cmd.txt" 2>/dev/null
+  if grep -q 'Done (' console.log; then
+    for command in "${commands[@]}"; do
+      echo "$command" >&3
+      sleep 2
+    done
+  fi
+  echo stop >&3
+  timeout 120 tail --pid="$server" -f /dev/null
+  kill "$server" 2>/dev/null || true
   wait "$server" 2>/dev/null
+  local status=$?
+  exec 3>&-
   cp console.log "$root/logs/$name.log"
   local mode tps exceptions
-  if [[ $name == velocity-* ]]; then
+  if ! grep -q 'Done (' console.log; then
+    mode="FAILED START"
+  elif [ -n "${NO_JAR:-}" ]; then
+    mode="server only"
+  elif grep -Eqi 'Error (occurred while )?enabling TabTPS|Could not pass event .* to TabTPS|Could not load .*tabtps|Error executing command .*tabtps|unexpected error occurred during command execution|unexpected exception executing command|failed to resolve player selector' console.log; then
+    mode="PLUGIN ERROR"
+  elif [[ $name == velocity-* ]]; then
     grep -q "Loaded plugin tabtps" console.log && mode="proxy" || mode="NOT ENABLED"
   elif grep -q "Successfully initialized Folia region tick data accessor" console.log; then
     mode="per region"
   elif grep -q "is not a regionized server" console.log; then
     mode="global"
-  elif [[ $name == forge-* ]] && grep -q "Server Tick Information" console.log; then
-    mode="forge"
+  elif [[ $name == forge-* || $name == fabric-* ]] && grep -q "Server Tick Information" console.log; then
+    mode=${name%%-*}
   else
     mode="NOT ENABLED"
   fi
@@ -132,6 +171,7 @@ run() {
   printf '%-14s %-11s exceptions=%-3s %s\n' "$name" "$mode" "$exceptions" "$tps"
   cd "$root"
   [ "${KEEP:-}" = 1 ] || rm -rf "$dir"
+  [[ $status == 0 && $mode != "NOT ENABLED" && $mode != "FAILED START" && $mode != "PLUGIN ERROR" ]]
 }
 
 if [ $# -eq 0 ]; then
@@ -140,12 +180,20 @@ if [ $# -eq 0 ]; then
   exit 1
 fi
 
+failed=0
+for requested in "$@"; do
+  if [[ $requested != all ]] && ! cut -d' ' -f1 servers.txt | grep -Fxq -- "$requested"; then
+    echo "Unknown test server: $requested"
+    exit 1
+  fi
+done
 while read -r name version source sha; do
   [ -z "$name" ] && continue
-  if [ "$1" = "all" ] || printf '%s\n' "$@" | grep -qx "$name"; then
-    run "$name" "$version" "$source" "$sha"
+  if [ "$1" = "all" ] || printf '%s\n' "$@" | grep -Fxq "$name"; then
+    (run "$name" "$version" "$source" "$sha") || failed=1
   fi
 done < servers.txt
 
 rmdir work 2>/dev/null
 echo "Logs: $root/logs"
+exit "$failed"
