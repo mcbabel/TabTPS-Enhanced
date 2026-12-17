@@ -90,7 +90,7 @@
         <li class="group">Platforms
           <ol>
             <li><a href="#folia">Folia and regions</a></li>
-            <li><a href="#forge">Forge</a></li>
+            <li><a href="#forge">Forge and Fabric</a></li>
             <li><a href="#velocity">Velocity network</a></li>
           </ol>
         </li>
@@ -102,16 +102,17 @@
 
     <section id="install">
       <h2>Install</h2>
-      <p>Download the file for your server from <a href="https://modrinth.com/plugin/tabtps-folia">Modrinth</a>. There is one plugin jar for every supported server, one Forge jar per Minecraft version and a separate jar for Velocity.</p>
+      <p>Download the file for your server from <a href="https://modrinth.com/plugin/tabtps-folia">Modrinth</a>. There is one plugin jar for every supported server, one Forge or Fabric jar per Minecraft version and a separate jar for Velocity.</p>
       <table>
         <thead><tr><th>You run</th><th>File</th><th>Folder</th></tr></thead>
         <tbody>
           <tr><td>Folia, Canvas, Paper, Purpur, Leaf or Spigot (1.20 to 26.4)</td><td><code>tabtps-enhanced-*.jar</code></td><td><code>plugins/</code></td></tr>
-          <tr><td>Forge 26.3 or 1.20.1</td><td><code>tabtps-forge-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
+          <tr><td>Forge 26.1 to 26.4 or 1.20.1</td><td><code>tabtps-forge-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
+          <tr><td>Fabric 26.1 to 26.4, with Fabric API</td><td><code>tabtps-fabric-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
           <tr><td>Velocity 3.4 or newer</td><td><code>tabtps-velocity-*.jar</code></td><td><code>plugins/</code> of the proxy</td></tr>
         </tbody>
       </table>
-      <p>Restart the server after you put the file in. The plugin needs Java 17 or newer, the Forge mod for 26.3 needs Java 25.</p>
+      <p>Restart the server after you put the file in. The plugin needs Java 17 or newer, the Forge and Fabric mods for 26.x need Java 25. For 26.1 and 26.1.1, use the 26.1.2 jar for your loader. On Forge 26.2, use build 65.1.8 or later to avoid a server startup crash.</p>
     </section>
 
     <section id="first-steps">
@@ -132,11 +133,12 @@
         <thead><tr><th>File</th><th>What it holds</th></tr></thead>
         <tbody>
           <tr><td><code>main.conf</code></td><td>General options, update checks, lag alerts, menu style</td></tr>
+          <tr><td><code>messages/messages.properties</code></td><td>Your own texts for TabTPS messages, all commented out at first</td></tr>
           <tr><td><code>display-configs/*.conf</code></td><td>What each display shows, one file per group of players</td></tr>
           <tr><td><code>themes/*.conf</code></td><td>Colors for good, medium and bad values</td></tr>
         </tbody>
       </table>
-      <p>On plugins they live in <code>plugins/TabTPS/</code>, on Forge in <code>config/tabtps/</code>. After editing a file by hand, run <code>/tabtps reload</code>.</p>
+      <p>On plugins they live in <code>plugins/TabTPS/</code>, on Forge and Fabric in <code>config/tabtps/</code>. After editing a file by hand, run <code>/tabtps reload</code>.</p>
     </section>
 
     <section id="main-conf">
@@ -155,6 +157,10 @@
           <tr><td><code>permission-priorities</code></td><td></td><td>Order in which display config permissions are checked when a player has more than one.</td></tr>
           <tr><td><code>ignored-memory-pools</code></td><td></td><td>Memory pools that <code>/memory</code> leaves out.</td></tr>
           <tr><td><code>help-colors</code></td><td></td><td>Colors of the <code>/tabtps help</code> menu.</td></tr>
+          <tr><td><code>prefix</code></td><td>TabTPS Enhanced</td><td>The prefix in front of chat messages, in MiniMessage.</td></tr>
+          <tr><td><code>decimal-places</code></td><td><code>2</code></td><td>Decimal places of TPS, MSPT and other values, 0 to 4.</td></tr>
+          <tr><td><code>time-format</code>, <code>date-format</code></td><td><code>HH:mm</code>, <code>yyyy-MM-dd</code></td><td>Format of the <code>time</code> and <code>date</code> modules, as Java <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/format/DateTimeFormatter.html">DateTimeFormatter</a> patterns.</td></tr>
+          <tr><td><code>disabled-commands</code></td><td><code>[]</code></td><td>TabTPS commands to turn off, e.g. <code>["ping", "pingall"]</code>. Disabling an alias keeps the main command available. Restart the server to apply changes.</td></tr>
         </tbody>
       </table>
     </section>
@@ -234,6 +240,7 @@ levels=[
     cooldown-seconds=300
     notify-recovery=true
     discord-webhook=""
+    commands=[]
 }</code></pre>
       <table>
         <thead><tr><th>Key</th><th>What it does</th></tr></thead>
@@ -243,6 +250,7 @@ levels=[
           <tr><td><code>cooldown-seconds</code></td><td>Minimum time between two alerts.</td></tr>
           <tr><td><code>notify-recovery</code></td><td>Sends a short message when the lag is over.</td></tr>
           <tr><td><code>discord-webhook</code></td><td>A Discord webhook URL, starting with <code>https://discord.com/api/webhooks/</code>. Other addresses are ignored.</td></tr>
+          <tr><td><code>commands</code></td><td>Console commands to run with each alert, e.g. <code>["spark profiler start --timeout 60"]</code>. <code>&lt;tps&gt;</code> and <code>&lt;mspt&gt;</code> are replaced with the values.</td></tr>
         </tbody>
       </table>
       <p>On Folia and Canvas the slowest region counts for the TPS check and the busiest region for the MSPT check. The alert names the busiest region, because when one region is overloaded the others slow down too.</p>
@@ -271,6 +279,7 @@ levels=[
           <tr><td><code>/networktps</code>, <code>/ntps</code></td><td>Values of every server behind Velocity. Runs on the proxy.</td><td><code>tabtps.network</code></td></tr>
         </tbody>
       </table>
+      <p>On the plugin, players hidden from you, for example by a vanish plugin, are left out of <code>/ping</code> and <code>/pingall</code>. <code>disabled-commands</code> in <code>main.conf</code> turns off single commands.</p>
       <p>On Paper-based servers <code>/mspt</code> is Paper's own command, use <code>/tickinfo</code> there. The toggle command also works with <code>/execute as &lt;player&gt; run tabtps toggle ...</code> from command blocks and data packs.</p>
     </section>
 
@@ -293,7 +302,7 @@ levels=[
           <tr><td><code>tabtps.network</code></td><td><code>/networktps</code> on Velocity.</td></tr>
         </tbody>
       </table>
-      <p>On Forge the permissions go through Forge's permission API, so permission mods like LuckPerms can grant them. In singleplayer the world owner has every permission.</p>
+      <p>On Forge the permissions go through Forge's permission API, on Fabric through the fabric-permissions-api, so permission mods like LuckPerms can grant them. In singleplayer the world owner has every permission.</p>
     </section>
 
     <section id="modules">
@@ -308,6 +317,8 @@ levels=[
           <tr><td><code>cpu</code></td><td>CPU usage of the system and the server</td></tr>
           <tr><td><code>memory</code></td><td>Used, allocated and maximum memory</td></tr>
           <tr><td><code>uptime</code></td><td>Time since the server started</td></tr>
+          <tr><td><code>time</code>, <code>date</code></td><td>Real time and date of the server, see <code>time-format</code> and <code>date-format</code></td></tr>
+          <tr><td><code>world_time</code></td><td>Time of day in the player's world, e.g. <code>06:00</code> at sunrise</td></tr>
           <tr><td><code>lowest_region_tps</code>, <code>median_region_tps</code>, <code>highest_region_tps</code></td><td>TPS across all regions, Folia and Canvas only</td></tr>
           <tr><td><code>mob_caps</code></td><td>Mob cap usage of the player's world</td></tr>
           <tr><td><code>mob_cap_&lt;category&gt;</code></td><td>One category: <code>monster</code>, <code>creature</code>, <code>ambient</code>, <code>axolotls</code>, <code>underground_water_creature</code>, <code>water_creature</code> or <code>water_ambient</code></td></tr>
@@ -318,7 +329,7 @@ levels=[
 
     <section id="placeholders">
       <h2>Placeholders</h2>
-      <p>With <a href="https://modrinth.com/plugin/placeholderapi">PlaceholderAPI</a> installed, TabTPS registers these placeholders on its own. With <a href="https://modrinth.com/plugin/miniplaceholders">MiniPlaceholders</a> the same values are available as MiniMessage tags, e.g. <code>&lt;tabtps_tps&gt;</code>. Both work on the plugin, not on Forge.</p>
+      <p>With <a href="https://modrinth.com/plugin/placeholderapi">PlaceholderAPI</a> installed, TabTPS registers these placeholders on its own. With <a href="https://modrinth.com/plugin/miniplaceholders">MiniPlaceholders</a> the same values are available as MiniMessage tags, e.g. <code>&lt;tabtps_tps&gt;</code>. Both work on the plugin. On Fabric, <a href="https://modrinth.com/mod/placeholder-api">Text Placeholder API</a> gets the same values as <code>%tabtps:tps%</code> and so on.</p>
       <table>
         <thead><tr><th>Placeholder</th><th>Value</th></tr></thead>
         <tbody>
@@ -327,6 +338,8 @@ levels=[
           <tr><td><code>%tabtps_ping%</code></td><td>The player's ping</td></tr>
           <tr><td><code>%tabtps_players%</code>, <code>%tabtps_max_players%</code></td><td>Player count</td></tr>
           <tr><td><code>%tabtps_uptime%</code></td><td>Server uptime</td></tr>
+          <tr><td><code>%tabtps_time%</code>, <code>%tabtps_date%</code></td><td>Real time and date</td></tr>
+          <tr><td><code>%tabtps_world_time%</code></td><td>Time of day in the player's world</td></tr>
           <tr><td><code>%tabtps_lowest_region_tps%</code>, <code>%tabtps_median_region_tps%</code>, <code>%tabtps_highest_region_tps%</code></td><td>Region TPS on Folia, <code>N/A</code> elsewhere</td></tr>
           <tr><td><code>%tabtps_cpu_system%</code>, <code>%tabtps_cpu_process%</code></td><td>CPU usage in percent</td></tr>
           <tr><td><code>%tabtps_memory_used%</code>, <code>%tabtps_memory_allocated%</code>, <code>%tabtps_memory_max%</code></td><td>Memory in MB</td></tr>
@@ -343,9 +356,9 @@ levels=[
     </section>
 
     <section id="forge">
-      <h2>Forge</h2>
-      <p>The Forge mod only has to be on the server. Players join with a normal client, and in singleplayer it runs on the built-in server, so you see the displays there too. Its config is in <code>config/tabtps/</code>.</p>
-      <p>PlaceholderAPI, MiniPlaceholders and the region features are plugin only. The settings menu works on Forge: with dialogs on 26.3 and as a chest menu on 1.20.1.</p>
+      <h2>Forge and Fabric</h2>
+      <p>The Forge and Fabric mods only have to be on the server; the Fabric mod also needs Fabric API. Players join with a normal client, and in singleplayer it runs on the built-in server, so you see the displays there too. Its config is in <code>config/tabtps/</code>.</p>
+      <p>PlaceholderAPI, MiniPlaceholders, the vanish check of <code>/ping</code> and the region features are plugin only. The settings menu works on both: with dialogs on 26.x and as a chest menu on Forge 1.20.1.</p>
     </section>
 
     <section id="velocity">

@@ -11,7 +11,7 @@
 
 Shows TPS, MSPT and other server stats in the tab list, action bar and boss bar. On Folia every player sees the values of the region they are in, not a server-wide average.
 
-TabTPS Enhanced (formerly TabTPS Folia) started as a Folia fork of [TabTPS by jpenilla](https://github.com/jpenilla/TabTPS). Since 1.2.0 it also runs on Canvas, Paper, Purpur, Leaf and Spigot, and since 1.3.0 as a Forge mod.
+TabTPS Enhanced (formerly TabTPS Folia) started as a Folia fork of [TabTPS by jpenilla](https://github.com/jpenilla/TabTPS). Since 1.2.0 it also runs on Canvas, Paper, Purpur, Leaf and Spigot, since 1.3.0 as a Forge mod and since 1.5.0 as a Fabric mod.
 
 Download: [Modrinth](https://modrinth.com/plugin/tabtps-folia) or [GitHub releases](https://github.com/MCbabel/TabTPS-Enhanced/releases)
 
@@ -26,33 +26,51 @@ One jar for all of these servers, requires **Java 17+** and Minecraft **1.20 –
 | Server | Tick data | Tested on |
 |---|---|---|
 | [Folia](https://papermc.io/software/folia) | per region | 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.6, 1.21.8, 1.21.11, 26.1.2, 26.2, 26.3 |
-| [Canvas](https://canvasmc.io) (Folia fork) | per region | 26.3 |
-| [Paper](https://papermc.io/software/paper) | global | 1.20.1, 26.3, 26.4 |
-| [Purpur](https://purpurmc.org) | global | 1.20.1, 1.21.4, 1.21.10, 26.3 |
-| [Leaf](https://www.leafmc.one) | global | 1.21.4, 26.3 |
-| [Spigot](https://www.spigotmc.org) | global | 1.20.1, 1.21.1, 1.21.4, 26.3, 26.4 |
+| [Canvas](https://canvasmc.io) (Folia fork) | per region | 26.3, 26.4 (alpha) |
+| [Paper](https://papermc.io/software/paper) | global | 1.20.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 |
+| [Purpur](https://purpurmc.org) | global | 1.20.1, 1.21.4, 1.21.10, 26.1.2, 26.2, 26.3, 26.4 |
+| [Leaf](https://www.leafmc.one) | global | 1.21.4, 26.1.2, 26.2, 26.3 |
+| [Spigot](https://www.spigotmc.org) | global | 1.20.1, 1.21.1, 1.21.4, 26.1.2, 26.2, 26.3, 26.4 |
 
 The plugin detects at startup whether the server ticks regions and picks its tick data source accordingly. Spigot has no Paper API, so there the global TPS/MSPT are read directly from the server.
 
 ### Forge mod
 
-A Forge mod needs one jar per Minecraft version:
+Pick the Forge jar for your Minecraft version. Use the 26.1.2 jar for all three 26.1 releases.
 
-| Minecraft | Forge | Java | Tested on |
+| Minecraft | Forge builds tested | Java | Tested on |
 |---|---|---|---|
-| 26.3 | 66+ | 25 | dedicated server, singleplayer |
-| 1.20.1 | 47+ | 17 | dedicated server, singleplayer |
+| 26.4 | 67.0.6 | 25 | dedicated server |
+| 26.3 | 66.1.12 | 25 | dedicated server, singleplayer |
+| 26.2 | 65.1.9 | 25 | dedicated server |
+| 26.1, 26.1.1, 26.1.2 (one jar) | 62.0.9, 63.0.2, 64.1.7 | 25 | dedicated server |
+| 1.20.1 | 47.4.29 | 17 | dedicated server, singleplayer |
+
+For 26.2 use Forge 65.1.8 or later. Forge 65.1.7 crashes during dedicated server startup even without mods.
 
 Put the jar into the `mods/` folder. It only runs on the server side: players do not need it to join a server, and in singleplayer it runs on the built-in server. The config lives in `config/tabtps/`. Permissions go through Forge's permission API, so permission mods that hook into it (for example LuckPerms) can grant them; without one, the display and command permissions default to operators. In singleplayer the world owner always has every permission, so the displays work without cheats.
 
+### Fabric mod
+
+Install [Fabric API](https://modrinth.com/mod/fabric-api) alongside the mod. Use the 26.1.2 jar for all three 26.1 releases. These server tests used Fabric Loader 0.20.1.
+
+| Minecraft | Fabric API tested | Java | Tested on |
+|---|---|---|---|
+| 26.4 | 0.169.4+26.4 | 25 | dedicated server |
+| 26.3 | 0.169.4+26.3 | 25 | dedicated server |
+| 26.2 | 0.161.2+26.2 | 25 | dedicated server |
+| 26.1, 26.1.1, 26.1.2 (one jar) | 0.155.5+26.1.2 | 25 | dedicated server |
+
+Like the Forge mod it only runs on the server side and keeps its config in `config/tabtps/`. Permissions go through the [fabric-permissions-api](https://github.com/lucko/fabric-permissions-api) when a mod like LuckPerms provides it; without one, the display and command permissions default to operators, and in singleplayer the world owner has every permission.
+
 ### Velocity
 
-An optional Velocity plugin shows the TPS, MSPT and player counts of all backend servers on the proxy with `/networktps` (alias `/ntps`, permission `tabtps.network`). It runs on Velocity 3.4 and newer.
+An optional Velocity plugin shows the TPS, MSPT and player counts of all backend servers on the proxy with `/networktps` (alias `/ntps`, permission `tabtps.network`). It targets Velocity 3.4 and newer. Tested on 3.5.1, 4.3.1 and 4.4.1.
 
 1. Put `tabtps-velocity-*.jar` into the proxy's `plugins/` folder.
 2. On every backend server that runs the TabTPS plugin, set `send-stats-to-proxy=true` in `main.conf` and run `/tabtps reload`.
 
-The backends send their values every 5 seconds through a player connection, so a server without players shows its last known values with their age, or `no data`. Forge servers do not send data yet. Messages on that channel that come from a client instead of a backend server are dropped.
+The backends send their values every 5 seconds through a player connection, so a server without players shows its last known values with their age, or `no data`. Forge and Fabric servers do not send data yet. Messages on that channel that come from a client instead of a backend server are dropped.
 
 ![/networktps on the proxy](assets/media/network.png)
 
@@ -80,10 +98,13 @@ These modules can be used in display configs:
 | `memory` | Memory usage | same |
 | `players` | Online player count | same |
 | `uptime` | Time since the server started, e.g. `14:15:16` or `4d 14:15:16` | same |
+| `time` | Real time of the server, format set by `time-format` in `main.conf` (default `HH:mm`) | same |
+| `date` | Date of the server, format set by `date-format` in `main.conf` (default `yyyy-MM-dd`) | same |
+| `world_time` | Time of day in the player's world, e.g. `06:00` at sunrise | same |
 | `mob_caps` | Mob cap usage of the player's world for every category | left out on Folia and Canvas |
 | `mob_cap_<category>` | One category, e.g. `mob_cap_monster`, `mob_cap_creature` | left out on Folia and Canvas |
 
-Mob cap categories: `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient`. On Forge the values come straight from Minecraft's spawner, on Paper, Purpur, Leaf and Spigot they are counted once a second from the server's entities and the chunks around players. Folia ticks mob caps per region and does not allow counting a whole world, so there the mob cap modules are left out.
+Mob cap categories: `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient`. On Forge and Fabric the values come straight from Minecraft's spawner, on Paper, Purpur, Leaf and Spigot they are counted once a second from the server's entities and the chunks around players. Folia ticks mob caps per region and does not allow counting a whole world, so there the mob cap modules are left out.
 
 ### Live Information Displays
 
@@ -100,7 +121,7 @@ Mob cap categories: `monster`, `creature`, `ambient`, `axolotls`, `underground_w
 * ![boss bar](assets/media/boss-bar.png)
 * Under load it changes color and fills up: ![boss bar under load](assets/media/boss-bar-lag.png)
 
-Configure display modules and themes in `plugins/TabTPS/display-configs/` and `plugins/TabTPS/themes/` (`config/tabtps/` on Forge).
+Configure display modules and themes in `plugins/TabTPS/display-configs/` and `plugins/TabTPS/themes/` (`config/tabtps/` on Forge and Fabric).
 
 ### Optional settings
 
@@ -142,13 +163,29 @@ lag-alerts {
 ```
 `tps-below` and `mspt-above` set the limits, 0 turns that check off. The server has to stay past a limit for `seconds` before an alert goes out, and after an alert the next one waits at least `cooldown-seconds`. On Folia and Canvas the slowest region counts for the TPS check and the busiest region for the MSPT check. The alert names the busiest region, because regions share their tick threads: when one region is overloaded, the TPS of the others drop too, so the region with the lowest TPS is often not the cause.
 
+`commands` runs console commands when an alert goes out, for example to start a [spark](https://spark.lucko.me) profile of the lag. `<tps>` and `<mspt>` are replaced with the values that set off the alert:
+```hocon
+lag-alerts {
+    commands=["spark profiler start --timeout 60"]
+}
+```
+
 ![lag alert in chat](assets/media/lag-alert.png)
+
+#### Own messages and prefix
+You can override the messages listed in `messages/messages.properties`. On the first start TabTPS writes `messages/messages.properties` (in `plugins/TabTPS/`, `config/tabtps/` on Forge and Fabric) with all messages commented out. Remove the `#` in front of a line and change its text; for other languages copy the file to e.g. `messages_de_DE.properties`. `/tabtps reload` loads the changes. The prefix in front of chat messages is `prefix` in `main.conf`, in MiniMessage format.
+
+#### Decimal places
+`decimal-places` in `main.conf` (0 to 4, default 2) sets how many decimal places TPS, MSPT and the other values show.
+
+#### Turning off commands
+`disabled-commands` in `main.conf` turns off single commands, e.g. `disabled-commands=["ping", "pingall"]` when another plugin provides `/ping`. Disabling an alias like `mspt` keeps `/tickinfo` available. Disabling the main command also disables its aliases. With `gui` disabled, `/tabtps` opens help. Restart the server after changing the command list.
 
 ### Settings menu
 
 `/tabtps gui`, or just `/tabtps`, opens a menu that changes the settings right in the game: the displays with their modules, theme and custom text, the lag alerts, the general options and your own displays. Everything is written to the config files and reloaded right away. Permission `tabtps.gui` (operators by default).
 
-On Minecraft 1.21.6 and newer it uses Minecraft's dialog screens, on older versions a chest menu. The same goes for the Forge mod: dialogs on 26.3, a chest menu on 1.20.1. `gui-style` in `main.conf` can force one of them (`auto`, `dialog` or `chest`); where dialogs work, "Menu style" under General in the menu changes it too. The chest menu shows your current TPS and MSPT live on its main page, and `menu-sounds=true` (or "Sounds in the chest menu" under General) plays a sound when you switch pages or save. Text values like the Discord webhook are typed in a text field in the dialog, or in chat when using the chest menu. A Discord webhook that is already set shows as `(hidden)`, so its token is not visible in the game; leaving it like that keeps the saved URL.
+On Minecraft 1.21.6 and newer it uses Minecraft's dialog screens, on older versions a chest menu. The same goes for the mods: dialogs on 26.x, a chest menu on Forge 1.20.1. `gui-style` in `main.conf` can force one of them (`auto`, `dialog` or `chest`); where dialogs work, "Menu style" under General in the menu changes it too. The chest menu shows your current TPS and MSPT live on its main page, and `menu-sounds=true` (or "Sounds in the chest menu" under General) plays a sound when you switch pages or save. Text values like the Discord webhook are typed in a text field in the dialog, or in chat when using the chest menu. A Discord webhook that is already set shows as `(hidden)`, so its token is not visible in the game; leaving it like that keeps the saved URL.
 
 ![Changing modules and lag alerts in the settings menu](assets/media/gui.gif)
 
@@ -158,7 +195,7 @@ On Minecraft 1.21.6 and newer it uses Minecraft's dialog screens, on older versi
 
 ### PlaceholderAPI
 
-If [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is installed, TabTPS registers these placeholders by itself (plugin only, not Forge):
+If [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is installed, TabTPS registers these placeholders by itself (plugin only):
 
 | Placeholder | Value |
 |---|---|
@@ -167,6 +204,8 @@ If [PlaceholderAPI](https://modrinth.com/plugin/placeholderapi) is installed, Ta
 | `%tabtps_ping%` | Player ping |
 | `%tabtps_players%`, `%tabtps_max_players%` | Player count |
 | `%tabtps_uptime%` | Server uptime |
+| `%tabtps_time%`, `%tabtps_date%` | Real time and date, formatted like the modules |
+| `%tabtps_world_time%` | Time of day in the player's world |
 | `%tabtps_lowest_region_tps%`, `%tabtps_median_region_tps%`, `%tabtps_highest_region_tps%` | Region TPS on Folia, `N/A` elsewhere |
 | `%tabtps_cpu_system%`, `%tabtps_cpu_process%` | CPU usage in percent |
 | `%tabtps_memory_used%`, `%tabtps_memory_allocated%`, `%tabtps_memory_max%` | Memory in MB |
@@ -176,6 +215,10 @@ Add `_colored` to `tps`, `mspt`, `ping` and the region placeholders to get TabTP
 ### MiniPlaceholders
 
 If [MiniPlaceholders](https://modrinth.com/plugin/miniplaceholders) 2.x or 3.x is installed, the same values are available as MiniMessage tags (plugin only): `<tabtps_tps>`, `<tabtps_mspt>`, `<tabtps_ping>`, `<tabtps_uptime>` and so on, with the same names as the PlaceholderAPI list above. `_colored` works here too, e.g. `<tabtps_tps_colored>`.
+
+### Text Placeholder API (Fabric)
+
+If [Text Placeholder API](https://modrinth.com/mod/placeholder-api) is installed next to the Fabric mod, the same values are available as `%tabtps:tps%`, `%tabtps:mspt%`, `%tabtps:world_time%` and so on, with the same names as the PlaceholderAPI list above, including the `_colored` variants.
 
 ### Commands
 
@@ -195,6 +238,7 @@ If [MiniPlaceholders](https://modrinth.com/plugin/miniplaceholders) 2.x or 3.x i
 #### Ping command
 * Commands: ``/ping``, `/ping [username]`, or ``/pingall``
 * Permissions: ``tabtps.ping`` to view your own ping, ``tabtps.ping.others`` to view other users ping.
+* On the plugin, players that are hidden from you (for example by a vanish plugin) are left out of ``/ping`` and ``/pingall``.
 
 #### Toggle commands
 * Commands: ``/tabtps toggle tab``, ``/tabtps toggle actionbar``, ``/tabtps toggle bossbar``, each optionally with a player name, e.g. ``/tabtps toggle bossbar Steve``
@@ -238,7 +282,13 @@ On startup TabTPS asks Modrinth once whether a newer version exists for your pla
 
 The built JAR will be at `folia/build/libs/tabtps-enhanced-*.jar`.
 
-The Forge mods build with `./gradlew :tabtps-forge-26-3:build` and `./gradlew :tabtps-forge-1-20-1:build` and end up in `forge/<version>/build/libs/tabtps-forge-mc<version>-*.jar`. For 1.20.1 that jar is renamed to Forge's runtime (SRG) names; the `-mojmap` jar next to it is only for Forge's development client.
+The Forge mods build with `./gradlew :tabtps-forge-26-4:build` (also `26-3`, `26-2` and `26-1-2`) and `./gradlew :tabtps-forge-1-20-1:build` and end up in `forge/<version>/build/libs/tabtps-forge-mc<version>-*.jar`. For 1.20.1 that jar is renamed to Forge's runtime (SRG) names; the `-mojmap` jar next to it is only for Forge's development client.
+
+The Fabric mods build with `./gradlew :tabtps-fabric-26-4:build` (also `26-3`, `26-2` and `26-1-2`) into `fabric/<version>/build/libs/tabtps-fabric-mc<version>-*.jar`. Gradle itself has to run on Java 25 for Fabric Loom; `gradle/gradle-daemon-jvm.properties` asks for that.
+
+Minecraft 26.4 requires serializable arguments, suggestions and permissions. The 26.4 adapters in `mod/src/26.4/` use Minecraft's argument factories and `SuggestionProviders.serverOnly`. Fabric also supplies a permission predicate. Forge cannot express a per-player Forge permission in the command tree. TabTPS checks the original permission with the actual sender before execution and when providing suggestions. Earlier versions register the original cloud command nodes.
+
+The 26.x mods share their Minecraft code in `mod/`. `forge/26/` and `fabric/` only hold the loader glue and one build script each, which every version project uses; the version comes from the project's folder name.
 
 The Velocity plugin builds with `./gradlew :tabtps-velocity:build` into `velocity/build/libs/tabtps-velocity-*.jar`. It does not depend on the other modules; the backend plugin and the proxy only share the `tabtps:stats` plugin message format: a protocol byte (1), TPS and MSPT as doubles, online and maximum players as ints, the number of regions as int and the lowest region TPS as double (both -1 without regions), the uptime in seconds as long and the server software as a UTF string.
 
@@ -273,9 +323,9 @@ testservers/test.sh folia-26.3 purpur-1.21.10
 testservers/test.sh all
 ```
 
-`forge-*` entries install the server with the Forge installer and put the mod into `mods/`. `testservers/forge-client` starts Forge's development client straight into a singleplayer world, for example `./gradlew -p testservers/forge-client runClient`, or with `-PforgeVersion=1.20.1-47.4.28 -PjavaVersion=17 -Pmappings=1.20.1` for 1.20.1. It loads whatever jar is in `testservers/forge-client/run/<forge version>/mods/` and expects a world called `tabtps-test` in `saves/`.
+`fabric-*` entries use the official Fabric launcher and verify the Fabric API download with SHA-512. `forge-*` entries install the server with the Forge installer and put the mod into `mods/`. `testservers/forge-client` starts Forge's development client straight into a singleplayer world, for example `./gradlew -p testservers/forge-client runClient`, or with `-PforgeVersion=1.20.1-47.4.29 -PjavaVersion=17 -Pmappings=1.20.1` for 1.20.1. It loads whatever jar is in `testservers/forge-client/run/<forge version>/mods/` and expects a world called `tabtps-test` in `saves/`.
 
-Releases are made entirely on GitHub. Raise `version` in `gradle.properties`, add the notes as `release-notes/<version>.md`, push, then run the **Release** workflow (Actions → Release → Run workflow). It builds the plugin, both Forge mods and the Velocity plugin, creates the tag and the GitHub release with those jars, and uploads the same jars with the same notes to Modrinth, to Hangar (plugin and Velocity plugin) and to CurseForge (Forge mods). The repository secrets `MODRINTH_TOKEN`, `HANGAR_TOKEN` and `CURSEFORGE_TOKEN` hold the API keys, and `curseforgeProjectId` in `gradle.properties` the CurseForge project; Hangar and CurseForge are skipped while their key is missing. To bring an already released version to Hangar or CurseForge later, run the workflow with one of the "existing release" modes. Locally every upload only runs as a dry run.
+Releases are made entirely on GitHub. Raise `version` in `gradle.properties`, add the notes as `release-notes/<version>.md`, push, then run the **Release** workflow (Actions → Release → Run workflow). It builds the plugin, the Forge and Fabric mods and the Velocity plugin, creates the tag and the GitHub release with those jars, and uploads the same jars with the same notes to Modrinth, to Hangar (plugin and Velocity plugin) and to CurseForge (Forge and Fabric mods). The repository secrets `MODRINTH_TOKEN`, `HANGAR_TOKEN` and `CURSEFORGE_TOKEN` hold the API keys, and `curseforgeProjectId` in `gradle.properties` the CurseForge project; Hangar and CurseForge are skipped while their key is missing. To bring an already released version to Hangar or CurseForge later, run the workflow with one of the "existing release" modes. Locally every upload only runs as a dry run.
 
 ## Credits
 
