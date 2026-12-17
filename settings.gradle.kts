@@ -27,7 +27,7 @@ dependencyResolutionManagement {
     maven("https://maven.minecraftforge.net/")
     maven("https://libraries.minecraft.net/")
   }
-  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+  repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
 }
 
 pluginManagement {
@@ -42,7 +42,7 @@ pluginManagement {
 
 plugins {
   id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-  id("net.minecraftforge.gradle") version "7.0.40"
+  id("net.minecraftforge.gradle") version "7.0.42"
 }
 
 rootProject.name = "TabTPS"
@@ -56,11 +56,29 @@ listOf(
   project(":tabtps-$module").projectDir = file(module)
 }
 
+include("tabtps-forge-1-20-1")
+project(":tabtps-forge-1-20-1").projectDir = file("forge/1.20.1")
+
 listOf(
-  "1.20.1",
+  "26.1.2",
+  "26.2",
   "26.3",
+  "26.4",
 ).forEach { version ->
   val name = "tabtps-forge-${version.replace('.', '-')}"
   include(name)
   project(":$name").projectDir = file("forge/$version")
+  project(":$name").buildFileName = "../26/build.gradle.kts"
+}
+
+listOf(
+  "26.1.2",
+  "26.2",
+  "26.3",
+  "26.4",
+).forEach { version ->
+  val name = "tabtps-fabric-${version.replace('.', '-')}"
+  include(name)
+  project(":$name").projectDir = file("fabric/$version")
+  project(":$name").buildFileName = "../build.gradle.kts"
 }

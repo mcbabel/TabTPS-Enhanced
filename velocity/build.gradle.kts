@@ -1,3 +1,5 @@
+import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment
+
 plugins {
   id("tabtps.platform")
 }
@@ -42,6 +44,7 @@ publishMods.displayName.set("TabTPS Enhanced ${project.version} (Velocity)")
 publishMods.version.set("${project.version}+velocity")
 
 publishMods.modrinth {
+  environment = ModrinthEnvironment.SERVER_ONLY
   minecraftVersions.addAll(
     "1.20",
     "1.20.1",

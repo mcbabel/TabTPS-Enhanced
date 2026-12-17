@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "tabtps",
+  "version": "${version}",
+  "name": "TabTPS Enhanced",
+  "description": "${description}",
+  "authors": ["MCbabel", "jmp"],
+  "contact": {
+    "homepage": "https://tabtps.mcbabel.de",
+    "sources": "https://github.com/MCbabel/TabTPS-Enhanced",
+    "issues": "https://github.com/MCbabel/TabTPS-Enhanced/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/tabtps/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["xyz.jpenilla.tabtps.fabric.TabTPSFabric"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "${minecraftRange}",
+    "java": ">=25"
+  },
+  "suggests": {
+    "placeholder-api": "*"
+  }
+}
