@@ -42,7 +42,6 @@ import xyz.jpenilla.tabtps.common.User;
 import xyz.jpenilla.tabtps.common.command.Commander;
 import xyz.jpenilla.tabtps.common.command.Commands;
 import xyz.jpenilla.tabtps.common.command.TabTPSCommand;
-import xyz.jpenilla.tabtps.common.command.exception.CommandCompletedException;
 import xyz.jpenilla.tabtps.common.config.Theme;
 import xyz.jpenilla.tabtps.common.util.Components;
 import xyz.jpenilla.tabtps.common.util.Constants;
@@ -57,7 +56,6 @@ import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
 import static net.kyori.adventure.text.format.NamedTextColor.RED;
 import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
 import static net.kyori.adventure.text.format.Style.style;
-import static net.kyori.adventure.text.format.TextColor.color;
 import static net.kyori.adventure.text.format.TextDecoration.STRIKETHROUGH;
 import static org.incendo.cloud.minecraft.extras.RichDescription.richDescription;
 import static org.incendo.cloud.parser.standard.IntegerParser.integerParser;
@@ -110,11 +108,12 @@ public class PingCommand extends TabTPSCommand {
   private void onPingSelf(final @NonNull CommandContext<Commander> context) {
     final Commander sender = context.sender();
     if (!(sender instanceof User)) {
-      throw CommandCompletedException.withMessage(Components.ofChildren(
+      sender.sendMessage(Components.ofChildren(
         Constants.PREFIX,
         space(),
         Messages.COMMAND_PING_TEXT_CONSOLE_MUST_PROVIDE_PLAYER.styled(RED)
       ));
+      return;
     }
     final User<?> player = (User<?>) sender;
     player.sendMessage(text()
@@ -137,11 +136,12 @@ public class PingCommand extends TabTPSCommand {
   ) {
     final List<User<?>> targets = this.visible(commander, allTargets);
     if (targets.isEmpty()) {
-      throw CommandCompletedException.withMessage(Components.ofChildren(
+      commander.sendMessage(Components.ofChildren(
         Constants.PREFIX,
         space(),
         Messages.MISC_COMMAND_TEXT_NO_PLAYERS_FOUND.styled(RED, text(inputString))
       ));
+      return;
     }
     if (targets.size() > 1) {
       this.pingMultiple(commander, targets, page, String.format("ping %s", inputString));
@@ -173,26 +173,12 @@ public class PingCommand extends TabTPSCommand {
 
   private void pingMultiple(
     final @NonNull Commander sender,
-    final @NonNull Collection<User<?>> targets,
+    final @NonNull List<User<?>> targets,
     final int page,
     final @NonNull String commandPrefix
   ) {
-    final List<Component> content = new ArrayList<>();
-    final List<Integer> pings = new ArrayList<>();
-    targets.stream().sorted(Comparator.comparing(User::ping)).forEach(player -> {
-      content.add(Components.ofChildren(
-        space(),
-        text("-", GRAY),
-        space(),
-        player.displayName(),
-        text(":", GRAY),
-        space(),
-        PingUtil.coloredPing(player, Theme.DEFAULT.colorScheme()),
-        Messages.LABEL_MILLISECONDS_SHORT.styled(GRAY)
-      ));
-      pings.add(player.ping());
-    });
-    final int avgPing = (int) Math.round(pings.stream().mapToInt(i -> i).average().orElse(0));
+    targets.sort(Comparator.comparing(User<?>::name, String.CASE_INSENSITIVE_ORDER).thenComparing(User::uuid));
+    final int avgPing = (int) Math.round(targets.stream().mapToInt(User::ping).average().orElse(0));
     final TranslatableProvider playerAmountTranslatable = targets.size() == 1
       ? Messages.COMMAND_PING_TEXT_AMOUNT_PLAYERS_SINGULAR
       : Messages.COMMAND_PING_TEXT_AMOUNT_PLAYERS;
@@ -211,24 +197,33 @@ public class PingCommand extends TabTPSCommand {
     );
     final List<Component> messages = new ArrayList<>();
     messages.add(empty());
-    messages.addAll(pagination(commandPrefix).render(content, page));
+    messages.addAll(this.pagination(commandPrefix).render(targets, page));
     messages.add(empty());
     messages.add(summary);
     messages.forEach(sender::sendMessage);
   }
 
-  private static @NonNull Pagination<Component> pagination(final @NonNull String prefix) {
+  private @NonNull Pagination<User<?>> pagination(final @NonNull String prefix) {
     return Pagination.builder()
       .resultsPerPage(10)
       .width(38)
-      .line(line -> line.character('-').style(style(color(0x47C8FF), STRIKETHROUGH)))
+      .line(line -> line.character('-').style(style(this.tabTPS.configManager().pluginSettings().helpColors().primary(), STRIKETHROUGH)))
       .build(
         Components.ofChildren(
           Constants.PREFIX,
           space(),
           Messages.COMMAND_PING_TEXT_PLAYER_PINGS
         ),
-        (value, index) -> Collections.singleton(value),
+        (player, index) -> Collections.singleton(Components.ofChildren(
+          space(),
+          text("-", GRAY),
+          space(),
+          player.displayName(),
+          text(":", GRAY),
+          space(),
+          PingUtil.coloredPing(player, Theme.DEFAULT.colorScheme()),
+          Messages.LABEL_MILLISECONDS_SHORT.styled(GRAY)
+        )),
         page -> String.format("/%s %d", prefix, page)
       );
   }
