@@ -69,8 +69,12 @@ run() {
   fi
   if [[ $name == forge-* || $name == fabric-* ]]; then
     local loader=${name%%-*} mc=${name#*-}
-    case $mc in 26.1|26.1.1) mc=26.1.2 ;; esac
-    jar=$(newest_jar "../$loader/$mc/build/libs/tabtps-$loader-mc$mc-*.jar")
+    local range=$mc
+    case $mc in
+      26.1|26.1.1|26.1.2|26.2|26.3) mc=26.1-26.3; range=$mc ;;
+      26.4|26.4.1) mc=26.4; range=26.4-26.4.1 ;;
+    esac
+    jar=$(newest_jar "../$loader/$mc/build/libs/tabtps-$loader-mc$range-*.jar")
     folder=mods
   elif [[ $name == velocity-* ]]; then
     jar=$(newest_jar "../velocity/build/libs/tabtps-velocity-*.jar")
@@ -117,13 +121,13 @@ run() {
   : > console.log
   mkfifo cmd.txt || return 1
   exec 3<> cmd.txt
-  "$java" -Dtabtps.testserver="$dir" -Xms512M -Xmx2G $(cat launch.args) <&3 > console.log 2>&1 &
+  "$java" -Duser.language=en -Duser.country=US -Dtabtps.testserver="$dir" -Xms512M -Xmx2G $(cat launch.args) <&3 > console.log 2>&1 &
   local server=$! deadline=$((SECONDS + 300))
   until grep -qE 'Done \(|Failed to start|Encountered an unexpected exception|Crash report saved|Failed to load datapacks' console.log; do
     kill -0 "$server" 2>/dev/null && (( SECONDS < deadline )) || break
     sleep 1
   done
-  local commands=("tickinfo" "tabtps reload" "tickinfo" "memory" "tabtps about" "ping" "pingall")
+  local commands=("tickinfo" "tabtps reload" "tickinfo" "memory" "tabtps about" "ping" "ping TabTPSMissing" "pingall")
   if [ -n "${NO_JAR:-}" ]; then
     commands=()
   elif [[ $name == velocity-* ]]; then
@@ -166,9 +170,22 @@ run() {
   else
     mode="NOT ENABLED"
   fi
-  tps=$(grep -m1 -oE "TPS: [0-9,. ()a-z]+" console.log | head -1)
+  sed -E 's/\x1b\[[0-9;]*m//g' console.log > plain.log
+  if [[ -z ${NO_JAR:-} && -z ${PRESEED:-} && $status == 0 ]]; then
+    bash "$root/check-output.sh" "$name" plain.log || status=1
+    if [[ $folder == mods ]]; then
+      if [[ ! -s config/tabtps/main.conf ]] || grep -q '^send-stats-to-proxy=' config/tabtps/main.conf; then
+        echo "$name: expected a mod config without send-stats-to-proxy" >&2
+        status=1
+      fi
+    elif [[ $name != velocity-* ]] && ! grep -qx 'send-stats-to-proxy=false' plugins/TabTPS/main.conf; then
+      echo "$name: expected send-stats-to-proxy=false in the plugin config" >&2
+      status=1
+    fi
+  fi
+  tps=$(grep -m1 -oE "TPS: [0-9,. ()a-z]+" plain.log | head -1)
   exceptions=$(grep -c "Exception" console.log)
-  printf '%-14s %-11s exceptions=%-3s %s\n' "$name" "$mode" "$exceptions" "$tps"
+  printf '%-17s %-11s exceptions=%-3s status=%s %s\n' "$name" "$mode" "$exceptions" "$status" "$tps"
   cd "$root"
   [ "${KEEP:-}" = 1 ] || rm -rf "$dir"
   [[ $status == 0 && $mode != "NOT ENABLED" && $mode != "FAILED START" && $mode != "PLUGIN ERROR" ]]
