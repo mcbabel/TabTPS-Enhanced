@@ -45,6 +45,7 @@ public final class RollingAverage {
   private long time;
   private BigDecimal total;
   private int index = 0;
+  private volatile double average = TPS;
 
   public RollingAverage(final int size) {
     this.size = size;
@@ -69,12 +70,13 @@ public final class RollingAverage {
     this.times[this.index] = t;
     this.time += t;
     this.total = this.total.add(x.multiply(dec(t)));
+    this.average = this.total.divide(dec(this.time), 30, RoundingMode.HALF_UP).doubleValue();
     if (++this.index == this.size) {
       this.index = 0;
     }
   }
 
   public double average() {
-    return this.total.divide(dec(this.time), 30, RoundingMode.HALF_UP).doubleValue();
+    return this.average;
   }
 }

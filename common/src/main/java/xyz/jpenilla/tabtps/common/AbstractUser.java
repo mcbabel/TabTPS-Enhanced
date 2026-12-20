@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.UUID;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.framework.qual.DefaultQualifier;
-import xyz.jpenilla.tabtps.common.config.PluginSettings;
 import xyz.jpenilla.tabtps.common.display.DisplayHandler;
 import xyz.jpenilla.tabtps.common.display.task.ActionBarDisplayTask;
 import xyz.jpenilla.tabtps.common.display.task.BossBarDisplayTask;
@@ -72,23 +71,22 @@ public abstract class AbstractUser<P> implements User<P> {
       final TabTPS tabTPS,
       final User<?> user
     ) {
-      final PluginSettings.UpdateRates rates = tabTPS.configManager().pluginSettings().updateRates();
       this.tabDisplayHandler = new DisplayHandler<>(
         tabTPS,
         user,
-        rates.tab(),
+        () -> tabTPS.configManager().pluginSettings().updateRates().tab(),
         config -> new TabDisplayTask(tabTPS, user, config.tabSettings())
       );
       this.actionBarDisplayHandler = new DisplayHandler<>(
         tabTPS,
         user,
-        rates.actionBar(),
+        () -> tabTPS.configManager().pluginSettings().updateRates().actionBar(),
         config -> new ActionBarDisplayTask(tabTPS, user, config.actionBarSettings())
       );
       this.bossBarDisplayHandler = new DisplayHandler<>(
         tabTPS,
         user,
-        rates.bossBar(),
+        () -> tabTPS.configManager().pluginSettings().updateRates().bossBar(),
         config -> new BossBarDisplayTask(tabTPS, user, config.bossBarSettings())
       );
     }

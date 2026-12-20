@@ -26,6 +26,7 @@ package xyz.jpenilla.tabtps.common.display;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import xyz.jpenilla.tabtps.common.TabTPS;
 import xyz.jpenilla.tabtps.common.User;
@@ -36,7 +37,7 @@ public final class DisplayHandler<D extends Display> {
   private transient final TabTPS tabTPS;
   private transient final User<?> user;
   private transient final Function<DisplayConfig, D> displayFactory;
-  private transient final int updateRate;
+  private transient final IntSupplier updateRate;
   private transient RunnableFuturePair<D> futurePair = null;
   private transient Future<?> pendingStart = null;
   private boolean enabled = false;
@@ -44,7 +45,7 @@ public final class DisplayHandler<D extends Display> {
   public DisplayHandler(
     final @NonNull TabTPS tabTPS,
     final @NonNull User<?> user,
-    final int updateRate,
+    final IntSupplier updateRate,
     final @NonNull Function<DisplayConfig, D> displayFactory
   ) {
     this.tabTPS = tabTPS;
@@ -61,31 +62,32 @@ public final class DisplayHandler<D extends Display> {
     this.enabled = enabled;
   }
 
-  public void startDisplay() {
+  public synchronized void startDisplay() {
     this.stopDisplay();
     this.tabTPS.findDisplayConfig(this.user).ifPresent(config -> {
       final D task = this.displayFactory.apply(config);
       final Future<?> future = this.tabTPS.executor()
-        .scheduleAtFixedRate(task, 0L, this.updateRate, TimeUnit.MILLISECONDS);
+        .scheduleAtFixedRate(task, 0L, this.updateRate.getAsInt(), TimeUnit.MILLISECONDS);
       this.futurePair = new RunnableFuturePair<>(task, future);
     });
   }
 
-  public void startDisplay(final long delayMillis) {
+  public synchronized void startDisplay(final long delayMillis) {
     if (delayMillis <= 0) {
       this.startDisplay();
       return;
     }
     this.stopDisplay();
     this.pendingStart = this.tabTPS.executor().schedule(() -> {
-      this.pendingStart = null;
-      if (this.enabled && this.user.online()) {
-        this.startDisplay();
+      synchronized (this) {
+        if (this.pendingStart != null && this.enabled && this.user.online()) {
+          this.startDisplay();
+        }
       }
     }, delayMillis, TimeUnit.MILLISECONDS);
   }
 
-  public void stopDisplay() {
+  public synchronized void stopDisplay() {
     if (this.pendingStart != null) {
       this.pendingStart.cancel(false);
       this.pendingStart = null;

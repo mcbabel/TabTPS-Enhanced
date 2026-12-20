@@ -25,7 +25,6 @@ package xyz.jpenilla.tabtps.common;
 
 import java.nio.file.Path;
 import java.util.Locale;
-import java.util.function.Consumer;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.incendo.cloud.CommandManager;
@@ -68,6 +67,10 @@ public interface TabTPSPlatform<P, U extends User<P>> {
     return false;
   }
 
+  default boolean proxyStatsSupported() {
+    return false;
+  }
+
   default void showDialog(final @NonNull User<?> user, final @NonNull String dialog) {
   }
 
@@ -100,9 +103,6 @@ public interface TabTPSPlatform<P, U extends User<P>> {
   }
 
   default void playMenuSound(final @NonNull User<?> user, final @NonNull String sound) {
-  }
-
-  default void promptChat(final @NonNull User<?> user, final @NonNull Consumer<String> input) {
   }
 
   default @NonNull Locale locale(final @NonNull User<?> user) {

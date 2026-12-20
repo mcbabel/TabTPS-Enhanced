@@ -27,6 +27,7 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.context.CommandContext;
 import xyz.jpenilla.tabtps.common.Messages;
 import xyz.jpenilla.tabtps.common.TabTPS;
+import xyz.jpenilla.tabtps.common.User;
 import xyz.jpenilla.tabtps.common.command.Commander;
 import xyz.jpenilla.tabtps.common.command.Commands;
 import xyz.jpenilla.tabtps.common.command.TabTPSCommand;
@@ -53,6 +54,9 @@ public final class ReloadCommand extends TabTPSCommand {
   }
 
   private void executeReload(final @NonNull CommandContext<Commander> ctx) {
+    if (ctx.sender() instanceof User) {
+      this.tabTPS.gui().takePrompt(((User<?>) ctx.sender()).uuid());
+    }
     this.tabTPS.reload();
     ctx.sender().sendMessage(Components.ofChildren(
       Constants.PREFIX,

@@ -112,7 +112,7 @@ public abstract class UserService<P, U extends User<P>> {
     this.shutdownDisplays(oldUser);
     final U newUser = this.create(newPlayer);
     newUser.state().populate(oldUser.state());
-    this.startEnabledDisplays(newUser);
+    this.startEnabledDisplays(newUser, false);
     this.userMap.put(uuid, newUser);
   }
 
@@ -143,10 +143,10 @@ public abstract class UserService<P, U extends User<P>> {
   }
 
   public final void reload() {
-    this.flush();
-    this.platformPlayers().stream()
-      .map(this::user)
-      .forEach(this::startEnabledDisplays);
+    this.platformPlayers().stream().map(this::user).forEach(user -> {
+      user.displays().forEach(DisplayHandler::stopDisplay);
+      this.startEnabledDisplays(user, false);
+    });
   }
 
   public final void flush() {
@@ -177,23 +177,7 @@ public abstract class UserService<P, U extends User<P>> {
   public final void handleJoin(final P platformPlayer) {
     final U user = this.user(platformPlayer);
 
-    this.platform.tabTPS().findDisplayConfig(user).ifPresent(config -> {
-      Stream.of(
-        Pair.of(config.actionBarSettings(), user.actionBar()),
-        Pair.of(config.bossBarSettings(), user.bossBar()),
-        Pair.of(config.tabSettings(), user.tab())
-      ).forEach(pair -> {
-        if (pair.first().allow() && pair.first().enableOnLogin()) {
-          pair.second().enabled(true);
-        }
-      });
-      final long bossBarDelay = TimeUnit.SECONDS.toMillis(config.bossBarSettings().loginDelaySeconds());
-      user.displays().forEach(display -> {
-        if (display.enabled()) {
-          display.startDisplay(display == user.bossBar() ? bossBarDelay : 0L);
-        }
-      });
-    });
+    this.startEnabledDisplays(user, true);
     this.platform.tabTPS().notifyAboutUpdate(user);
   }
 
@@ -202,14 +186,29 @@ public abstract class UserService<P, U extends User<P>> {
   }
 
   private void shutdownDisplays(final U user) {
+    this.platform.tabTPS().gui().takePrompt(user.uuid());
     user.displays().forEach(DisplayHandler::stopDisplay);
   }
 
-  private void startEnabledDisplays(final U user) {
-    user.displays().forEach(display -> {
-      if (display.enabled()) {
-        display.startDisplay();
-      }
+  private void startEnabledDisplays(final U user, final boolean joining) {
+    this.platform.tabTPS().findDisplayConfig(user).ifPresent(config -> {
+      final long bossBarDelay = joining ? TimeUnit.SECONDS.toMillis(config.bossBarSettings().loginDelaySeconds()) : 0L;
+      Stream.of(
+        Pair.of(config.actionBarSettings(), user.actionBar()),
+        Pair.of(config.bossBarSettings(), user.bossBar()),
+        Pair.of(config.tabSettings(), user.tab())
+      ).forEach(pair -> {
+        if (!pair.first().allow()) {
+          return;
+        }
+        final DisplayHandler<?> display = pair.second();
+        if (joining && pair.first().enableOnLogin()) {
+          display.enabled(true);
+        }
+        if (display.enabled()) {
+          display.startDisplay(display == user.bossBar() ? bossBarDelay : 0L);
+        }
+      });
     });
   }
 }

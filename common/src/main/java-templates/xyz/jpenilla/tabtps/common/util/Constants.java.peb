@@ -24,6 +24,7 @@
 package xyz.jpenilla.tabtps.common.util;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 
 public final class Constants {
   private Constants() {
@@ -31,7 +32,10 @@ public final class Constants {
 
   public static final String TABTPS_VERSION = "{{ version }}";
 
-  public static final String PREFIX_MINIMESSAGE = "<white>[<gradient:blue:aqua>TabTPS Enhanced</gradient>]</white>";
+  public static final TextColor ACCENT = TextColor.color(0x4ADE80);
+  public static final TextColor ACCENT_DARK = TextColor.color(0x14B8A6);
+  public static final String PREFIX_MINIMESSAGE = "<white>[<gradient:" + ACCENT.asHexString() + ":" + ACCENT_DARK.asHexString()
+    + ">TabTPS Enhanced</gradient>]</white>";
   public static volatile Component PREFIX = Serializers.MINIMESSAGE.deserialize(PREFIX_MINIMESSAGE);
 
   private static final String DOT = ".";

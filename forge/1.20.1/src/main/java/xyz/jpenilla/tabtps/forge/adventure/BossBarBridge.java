@@ -57,7 +57,7 @@ final class BossBarBridge implements BossBar.Listener {
   }
 
   private net.minecraft.network.chat.Component name(final Component name) {
-    return this.audiences.toNative(name, ForgeAudiences.DEFAULT_LOCALE);
+    return this.audiences.hud(name, ForgeAudiences.DEFAULT_LOCALE);
   }
 
   private static BossEvent.BossBarColor color(final BossBar.Color color) {

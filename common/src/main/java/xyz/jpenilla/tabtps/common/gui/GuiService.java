@@ -28,18 +28,21 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -47,6 +50,7 @@ import xyz.jpenilla.tabtps.common.Messages;
 import xyz.jpenilla.tabtps.common.TabTPS;
 import xyz.jpenilla.tabtps.common.TabTPSPlatform;
 import xyz.jpenilla.tabtps.common.User;
+import xyz.jpenilla.tabtps.common.config.ConfigManager;
 import xyz.jpenilla.tabtps.common.config.DisplayConfig;
 import xyz.jpenilla.tabtps.common.config.Theme;
 import xyz.jpenilla.tabtps.common.display.DisplayHandler;
@@ -63,6 +67,8 @@ import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
 import static net.kyori.adventure.text.format.NamedTextColor.RED;
 import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
+import static xyz.jpenilla.tabtps.common.util.Constants.ACCENT;
+import static xyz.jpenilla.tabtps.common.util.Constants.ACCENT_DARK;
 
 public final class GuiService {
   static final String SEPARATOR = "\u00a6";
@@ -70,15 +76,19 @@ public final class GuiService {
   private static final String INVALID_WEBHOOK = "invalid webhook";
   private static final String HIDDEN = "(hidden)";
   private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
-  private static final TextColor ACCENT = TextColor.color(0x4ADE80);
-  private static final TextColor ACCENT_DARK = TextColor.color(0x14B8A6);
+  private static final int PROFILES_PER_PAGE = 9;
   private static final String BORDER = "black_stained_glass_pane";
   private static final String FILL = "gray_stained_glass_pane";
 
   private final TabTPS tabTPS;
+  private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
 
   public GuiService(final @NonNull TabTPS tabTPS) {
     this.tabTPS = tabTPS;
+  }
+
+  public @Nullable Consumer<String> takePrompt(final @NonNull UUID uuid) {
+    return this.prompts.remove(uuid);
   }
 
   public void open(final @NonNull User<?> user, final @NonNull String page) {
@@ -86,6 +96,10 @@ public final class GuiService {
   }
 
   public void open(final @NonNull User<?> user, final @NonNull String page, final @Nullable Component notice) {
+    this.prompts.remove(user.uuid());
+    if (!user.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
+      return;
+    }
     final TabTPSPlatform<?, ?> platform = this.tabTPS.platform();
     final String style = this.tabTPS.configManager().pluginSettings().guiStyle();
     final boolean dialogs = platform.dialogsSupported() && !style.equals("chest");
@@ -120,7 +134,7 @@ public final class GuiService {
 
   public void toggleOwn(final @NonNull User<?> user, final @NonNull String display) {
     final DisplayHandler<?> handler = handler(user, display);
-    if (handler != null && this.allowed(user, display)) {
+    if (handler != null && user.hasPermission(Constants.PERMISSION_COMMAND_GUI) && this.allowed(user, display)) {
       if (handler.enabled()) {
         handler.enabled(false);
         handler.stopDisplay();
@@ -189,7 +203,7 @@ public final class GuiService {
     if (!this.tabTPS.commands().enabled("gui") || !user.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
       return;
     }
-    final String[] parts = page.split("\\.");
+    final String[] parts = page.split("\\.", -1);
     try {
       final ConfigEditor editor = this.editor(parts);
       if (editor == null) {
@@ -198,7 +212,7 @@ public final class GuiService {
       }
       if (parts[0].equals(Pages.MODULES) && parts.length == 4) {
         final Setting setting = Pages.find(Pages.displaySettings(parts[2]), parts[3]);
-        if (setting != null) {
+        if (setting != null && setting.type() == Setting.Type.MODULES) {
           final List<String> selected = new ArrayList<>();
           for (final String module : editor.modules(setting)) {
             if (!"false".equals(values.get(module))) {
@@ -272,7 +286,7 @@ public final class GuiService {
         return new ConfigEditor(this.tabTPS.configManager().mainConfigPath());
       case Pages.DISPLAY:
       case Pages.MODULES:
-        if (parts.length < 3) {
+        if (parts.length != (parts[0].equals(Pages.DISPLAY) ? 3 : 4)) {
           return null;
         }
         final Path path = this.displayFiles().get(parts[1]);
@@ -285,7 +299,7 @@ public final class GuiService {
   private List<Setting> settings(final String[] parts) {
     switch (parts[0]) {
       case Pages.GENERAL:
-        return Pages.GENERAL_SETTINGS;
+        return this.generalSettings();
       case Pages.LAG:
         return Pages.LAG_SETTINGS;
       case Pages.DISPLAY:
@@ -296,11 +310,13 @@ public final class GuiService {
   }
 
   private List<Setting> generalSettings() {
-    if (this.tabTPS.platform().dialogsSupported()) {
-      return Pages.GENERAL_SETTINGS;
-    }
     final List<Setting> settings = new ArrayList<>(Pages.GENERAL_SETTINGS);
-    settings.removeIf(setting -> setting.id().equals("gui_style"));
+    if (!this.tabTPS.platform().dialogsSupported()) {
+      settings.removeIf(setting -> setting.id().equals("gui_style"));
+    }
+    if (!this.tabTPS.platform().proxyStatsSupported()) {
+      settings.removeIf(setting -> setting.id().equals("proxy_stats"));
+    }
     return settings;
   }
 
@@ -323,7 +339,10 @@ public final class GuiService {
     final List<Path> paths = new ArrayList<>(this.tabTPS.configManager().displayConfigPaths().values());
     paths.sort(null);
     for (final Path path : paths) {
-      files.put(path.getFileName().toString().split("\\.")[0], path);
+      final String name = ConfigManager.configName(path);
+      final String id = name.matches("[a-zA-Z0-9][a-zA-Z0-9_-]*") ? name
+        : "_" + Base64.getUrlEncoder().withoutPadding().encodeToString(name.getBytes(StandardCharsets.UTF_8));
+      files.put(id, path);
     }
     return files;
   }
@@ -370,7 +389,7 @@ public final class GuiService {
 
   private JsonObject dialog(final User<?> user, final String page, final @Nullable Component notice) throws IOException {
     final Locale locale = this.tabTPS.platform().locale(user);
-    final String[] parts = page.split("\\.");
+    final String[] parts = page.split("\\.", -1);
     final DialogBuilder builder;
     switch (parts[0]) {
       case Pages.GENERAL:
@@ -382,10 +401,11 @@ public final class GuiService {
       case Pages.DISPLAYS:
         builder = new DialogBuilder(locale, this.title(Messages.GUI_PAGE_DISPLAYS));
         builder.body(Messages.GUI_PAGE_DISPLAYS_BODY.styled(GRAY));
-        for (final String config : this.displayFiles().keySet()) {
+        final Map<String, Path> files = this.displayFiles();
+        for (final String config : files.keySet()) {
           for (final String display : Pages.DISPLAY_NAMES) {
-            final Component label = this.displayFiles().size() > 1
-              ? Components.ofChildren(text(config + ": ", GRAY), Pages.displayName(display).plain())
+            final Component label = files.size() > 1
+              ? Components.ofChildren(text(ConfigManager.configName(files.get(config)) + ": ", GRAY), Pages.displayName(display).plain())
               : Pages.displayName(display).plain();
             builder.button(label, null, "tabtps gui open " + Pages.DISPLAY + "." + config + "." + display);
           }
@@ -418,7 +438,7 @@ public final class GuiService {
       case Pages.MODULES: {
         final ConfigEditor editor = this.editor(parts);
         final Setting setting = parts.length == 4 ? Pages.find(Pages.displaySettings(parts[2]), parts[3]) : null;
-        if (editor == null || setting == null) {
+        if (editor == null || setting == null || setting.type() != Setting.Type.MODULES) {
           return this.dialog(user, Pages.MAIN, null);
         }
         builder = new DialogBuilder(locale, Components.ofChildren(this.title(Pages.displayName(parts[2])), text(" › ", DARK_GRAY), setting.label().styled(WHITE)));
@@ -437,6 +457,9 @@ public final class GuiService {
         builder = new DialogBuilder(locale, this.title(Messages.GUI_PAGE_SELF));
         builder.body(Messages.GUI_PAGE_SELF_BODY.styled(GRAY));
         for (final String display : Pages.DISPLAY_NAMES) {
+          if (!this.allowed(user, display)) {
+            continue;
+          }
           final DisplayHandler<?> handler = handler(user, display);
           final boolean on = handler != null && handler.enabled();
           builder.button(Components.ofChildren(Pages.displayName(display).plain(), text(": ", GRAY),
@@ -453,7 +476,9 @@ public final class GuiService {
         builder.button(Messages.GUI_PAGE_LAG.plain(), Messages.GUI_PAGE_LAG_DESCRIPTION.plain(), "tabtps gui open " + Pages.LAG);
         builder.button(Messages.GUI_PAGE_GENERAL.plain(), Messages.GUI_PAGE_GENERAL_DESCRIPTION.plain(), "tabtps gui open " + Pages.GENERAL);
         builder.button(Messages.GUI_PAGE_SELF.plain(), Messages.GUI_PAGE_SELF_DESCRIPTION.plain(), "tabtps gui open " + Pages.SELF);
-        builder.button(Messages.GUI_ACTION_RELOAD.plain(), Messages.GUI_ACTION_RELOAD_DESCRIPTION.plain(), "tabtps gui reload");
+        if (user.hasPermission(Constants.PERMISSION_COMMAND_RELOAD)) {
+          builder.button(Messages.GUI_ACTION_RELOAD.plain(), Messages.GUI_ACTION_RELOAD_DESCRIPTION.plain(), "tabtps gui reload");
+        }
         builder.exit(Messages.GUI_ACTION_DONE.plain());
         break;
     }
@@ -514,7 +539,7 @@ public final class GuiService {
 
   private Menu menu(final User<?> user, final String page) throws IOException {
     final Locale locale = this.tabTPS.platform().locale(user);
-    final String[] parts = page.split("\\.");
+    final String[] parts = page.split("\\.", -1);
     switch (parts[0]) {
       case Pages.GENERAL:
         return this.settingsMenu(this.chestTitle(Messages.GUI_PAGE_GENERAL, locale), page, this.generalSettings(), this.editor(parts), Pages.MAIN);
@@ -522,16 +547,29 @@ public final class GuiService {
         return this.settingsMenu(this.chestTitle(Messages.GUI_PAGE_LAG, locale), page, Pages.LAG_SETTINGS, this.editor(parts), Pages.MAIN);
       case Pages.DISPLAYS: {
         final List<MenuItem> items = new ArrayList<>();
-        for (final String config : this.displayFiles().keySet()) {
+        final Map<String, Path> files = this.displayFiles();
+        final List<String> profiles = new ArrayList<>(files.keySet());
+        final int last = Math.max(0, (profiles.size() - 1) / PROFILES_PER_PAGE);
+        final int index = parts.length == 2 && parts[1].matches("[0-9]{1,6}") ? Math.min(last, Integer.parseInt(parts[1])) : 0;
+        final int start = index * PROFILES_PER_PAGE;
+        for (final String config : profiles.subList(start, Math.min(profiles.size(), start + PROFILES_PER_PAGE))) {
           for (final String display : Pages.DISPLAY_NAMES) {
-            final Component name = this.displayFiles().size() > 1
-              ? Components.ofChildren(text(config + ": ", GRAY), Pages.displayName(display).styled(WHITE))
+            final Component name = files.size() > 1
+              ? Components.ofChildren(text(ConfigManager.configName(files.get(config)) + ": ", GRAY), Pages.displayName(display).styled(WHITE))
               : Pages.displayName(display).styled(WHITE);
             items.add(new MenuItem(Pages.displayIcon(display), bold(name), Collections.singletonList(hint(Messages.GUI_TEXT_CLICK_OPEN)), false,
               (u, click) -> this.open(u, Pages.DISPLAY + "." + config + "." + display)));
           }
         }
-        return this.layout(this.chestTitle(Messages.GUI_PAGE_DISPLAYS, locale), items, Pages.MAIN);
+        final Menu menu = this.layout(this.chestTitle(Messages.GUI_PAGE_DISPLAYS, locale), items, Pages.MAIN);
+        final int bottom = (menu.rows() - 1) * 9;
+        if (index > 0) {
+          menu.set(bottom + 3, this.pageItem("arrow", Messages.HELP_CLICK_FOR_PREVIOUS_PAGE, Messages.GUI_PAGE_DISPLAYS, Pages.DISPLAYS + "." + (index - 1)));
+        }
+        if (index < last) {
+          menu.set(bottom + 5, this.pageItem("arrow", Messages.HELP_CLICK_FOR_NEXT_PAGE, Messages.GUI_PAGE_DISPLAYS, Pages.DISPLAYS + "." + (index + 1)));
+        }
+        return menu;
       }
       case Pages.DISPLAY: {
         final ConfigEditor editor = this.editor(parts);
@@ -543,7 +581,7 @@ public final class GuiService {
       case Pages.MODULES: {
         final ConfigEditor editor = this.editor(parts);
         final Setting setting = parts.length == 4 ? Pages.find(Pages.displaySettings(parts[2]), parts[3]) : null;
-        if (editor == null || setting == null) {
+        if (editor == null || setting == null || setting.type() != Setting.Type.MODULES) {
           return this.menu(user, Pages.MAIN);
         }
         final List<String> current = editor.modules(setting);
@@ -559,6 +597,9 @@ public final class GuiService {
       case Pages.SELF: {
         final List<MenuItem> items = new ArrayList<>();
         for (final String display : Pages.DISPLAY_NAMES) {
+          if (!this.allowed(user, display)) {
+            continue;
+          }
           final DisplayHandler<?> handler = handler(user, display);
           final boolean on = handler != null && handler.enabled();
           items.add(new MenuItem(Pages.displayIcon(display), bold(Pages.displayName(display).styled(WHITE)),
@@ -576,9 +617,11 @@ public final class GuiService {
         menu.set(21, this.pageItem("bell", Messages.GUI_PAGE_LAG, Messages.GUI_PAGE_LAG_DESCRIPTION, Pages.LAG));
         menu.set(23, this.pageItem("comparator", Messages.GUI_PAGE_GENERAL, Messages.GUI_PAGE_GENERAL_DESCRIPTION, Pages.GENERAL));
         menu.set(24, this.pageItem("spyglass", Messages.GUI_PAGE_SELF, Messages.GUI_PAGE_SELF_DESCRIPTION, Pages.SELF));
-        menu.set(40, new MenuItem("book", bold(Messages.GUI_ACTION_RELOAD.styled(WHITE)),
-          Arrays.asList(Messages.GUI_ACTION_RELOAD_DESCRIPTION.styled(GRAY), Component.empty(), hint(Messages.GUI_TEXT_CLICK_RELOAD)), false,
-          (u, click) -> this.reload(u)));
+        if (user.hasPermission(Constants.PERMISSION_COMMAND_RELOAD)) {
+          menu.set(40, new MenuItem("book", bold(Messages.GUI_ACTION_RELOAD.styled(WHITE)),
+            Arrays.asList(Messages.GUI_ACTION_RELOAD_DESCRIPTION.styled(GRAY), Component.empty(), hint(Messages.GUI_TEXT_CLICK_RELOAD)), false,
+            (u, click) -> this.reload(u)));
+        }
         menu.set(44, this.closeItem());
         return menu;
       }
@@ -657,13 +700,17 @@ public final class GuiService {
           }
           this.tabTPS.platform().closeMenu(user);
           user.sendMessage(Components.ofChildren(Constants.PREFIX, space(), Messages.GUI_TEXT_TYPE_IN_CHAT.styled(GRAY, setting.label().styled(WHITE))));
-          this.tabTPS.platform().promptChat(user, input -> {
+          this.prompts.put(user.uuid(), input -> {
+            final User<?> current = this.tabTPS.platform().userService().userStorage().get(user.uuid());
+            if (current == null || current.state() != user.state() || !current.hasPermission(Constants.PERMISSION_COMMAND_GUI)) {
+              return;
+            }
             if (input.trim().equalsIgnoreCase("cancel")) {
               user.sendMessage(Components.ofChildren(Constants.PREFIX, space(), Messages.GUI_TEXT_CANCELLED.styled(GRAY)));
               this.open(user, page);
               return;
             }
-            this.apply(user, page, SEPARATOR + setting.id() + "=" + input);
+            this.apply(user, page, Collections.singletonMap(setting.id(), input));
           });
         });
       }
@@ -672,7 +719,7 @@ public final class GuiService {
         lore.add(Messages.GUI_TEXT_CURRENT.styled(GRAY, text(modules.isEmpty() ? "-" : String.join(", ", modules), WHITE)));
         lore.add(Component.empty());
         lore.add(hint(Messages.GUI_TEXT_CLICK_OPEN));
-        final String[] parts = page.split("\\.");
+        final String[] parts = page.split("\\.", -1);
         return new MenuItem(setting.icon(), name, lore, false,
           (user, click) -> this.open(user, Pages.MODULES + "." + parts[1] + "." + parts[2] + "." + setting.id()));
       }

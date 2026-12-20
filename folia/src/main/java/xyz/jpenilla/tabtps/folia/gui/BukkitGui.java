@@ -28,8 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
@@ -48,7 +46,6 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
@@ -72,7 +69,6 @@ public final class BukkitGui implements Listener {
   private final TabTPSFolia plugin;
   private final PlayerTasks tasks;
   private final boolean dialogs;
-  private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
   private @Nullable DialogPackets packets;
   private boolean packetsResolved;
   private boolean customClicks;
@@ -231,13 +227,6 @@ public final class BukkitGui implements Listener {
     }
   }
 
-  public void prompt(final @NonNull User<?> user, final @NonNull Consumer<String> input) {
-    final Player player = player(user);
-    if (player != null) {
-      this.prompts.put(player.getUniqueId(), input);
-    }
-  }
-
   public static @NonNull Locale locale(final @NonNull Player player) {
     try {
       final String tag = player.getLocale();
@@ -251,18 +240,13 @@ public final class BukkitGui implements Listener {
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
   public void onChat(final AsyncPlayerChatEvent event) {
-    final Consumer<String> input = this.prompts.remove(event.getPlayer().getUniqueId());
+    final Consumer<String> input = this.plugin.tabTPS().gui().takePrompt(event.getPlayer().getUniqueId());
     if (input == null) {
       return;
     }
     event.setCancelled(true);
     final String message = event.getMessage();
     this.run(event.getPlayer(), () -> input.accept(message));
-  }
-
-  @EventHandler
-  public void onQuit(final PlayerQuitEvent event) {
-    this.prompts.remove(event.getPlayer().getUniqueId());
   }
 
   @EventHandler(priority = EventPriority.LOWEST)

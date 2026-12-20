@@ -55,89 +55,62 @@ public final class BossBarDisplayTask implements Display {
       .separator(settings.separator())
       .moduleRenderFunction(ModuleRenderer.standardRenderFunction(theme))
       .build();
-    this.bar = BossBar.bossBar(
-      this.renderer.render(),
-      this.progress(),
-      this.color(),
-      this.overlay()
-    );
+    final double ratio = this.ratio();
+    final float progress = this.progress(ratio);
+    this.bar = BossBar.bossBar(this.renderer.render(), progress, this.color(ratio, progress), settings.overlay());
     user.showBossBar(this.bar);
   }
 
-  private float progress() {
+  private double ratio() {
+    final TickTimeService ticks = this.tabTPS.platform().tickTimeService();
+    final double target = ticks.targetTps();
+    final double rate = target > 0 ? target : TickTimeService.DEFAULT_TARGET_TPS;
     switch (this.settings.fillMode()) {
       case MSPT:
-        return this.msptProgress();
-      case TPS:
-        return this.tpsProgress();
       case REVERSE_MSPT:
-        return 1.0F - this.msptProgress();
+        return ticks.averageMspt(this.user) / (1000.0D / rate);
+      case TPS:
       case REVERSE_TPS:
-        return 1.0F - this.tpsProgress();
+        return ticks.displayTps(this.user) / rate;
       default:
         throw new IllegalStateException("Unknown or invalid fill mode: " + this.settings.fillMode());
     }
   }
 
-  private double targetTps() {
-    final double target = this.tabTPS.platform().tickTimeService().targetTps();
-    return target > 0 ? target : TickTimeService.DEFAULT_TARGET_TPS;
+  private float progress(final double ratio) {
+    final float fill = (float) Math.max(0.0D, Math.min(1.0D, ratio));
+    switch (this.settings.fillMode()) {
+      case REVERSE_MSPT:
+      case REVERSE_TPS:
+        return 1.0F - fill;
+      default:
+        return fill;
+    }
   }
 
-  private double msptBudget() {
-    return 1000.0D / this.targetTps();
-  }
-
-  private float msptProgress() {
-    return ensureInRange(this.tabTPS.platform().tickTimeService().averageMspt(this.user) / this.msptBudget());
-  }
-
-  private float tpsProgress() {
-    return ensureInRange(this.tabTPS.platform().tickTimeService().displayTps(this.user) / this.targetTps());
-  }
-
-  private static float ensureInRange(final double value) {
-    return (float) Math.max(0.00D, Math.min(1.00D, value));
-  }
-
-  private BossBar.@NonNull Color color() {
-    final BossBar.Color levelColor = this.settings.colors().levelColor(this.progress());
+  private BossBar.@NonNull Color color(final double ratio, final float progress) {
+    final DisplayConfig.BossBarSettings.Colors colors = this.settings.colors();
+    final BossBar.Color levelColor = colors.levelColor(progress);
     if (levelColor != null) {
       return levelColor;
     }
     switch (this.settings.fillMode()) {
       case MSPT:
       case REVERSE_MSPT:
-        final double mspt = this.tabTPS.platform().tickTimeService().averageMspt(this.user);
-        if (mspt < this.msptBudget() * 0.5D) {
-          return this.settings.colors().goodPerformance();
-        } else if (mspt < this.msptBudget() * 0.8D) {
-          return this.settings.colors().mediumPerformance();
-        } else {
-          return this.settings.colors().lowPerformance();
-        }
-      case REVERSE_TPS:
+        return ratio < 0.5D ? colors.goodPerformance() : ratio < 0.8D ? colors.mediumPerformance() : colors.lowPerformance();
       case TPS:
-        final double tps = this.tabTPS.platform().tickTimeService().displayTps(this.user);
-        if (tps > this.targetTps() * 0.925D) {
-          return this.settings.colors().goodPerformance();
-        } else if (tps > this.targetTps() * 0.75D) {
-          return this.settings.colors().mediumPerformance();
-        } else {
-          return this.settings.colors().lowPerformance();
-        }
+      case REVERSE_TPS:
+        return ratio > 0.925D ? colors.goodPerformance() : ratio > 0.75D ? colors.mediumPerformance() : colors.lowPerformance();
       default:
         throw new IllegalStateException("Unknown or invalid fill mode: " + this.settings.fillMode());
     }
   }
 
-  private BossBar.@NonNull Overlay overlay() {
-    return this.settings.overlay();
-  }
-
   private void updateBar() {
-    this.bar.progress(this.progress());
-    this.bar.color(this.color());
+    final double ratio = this.ratio();
+    final float progress = this.progress(ratio);
+    this.bar.progress(progress);
+    this.bar.color(this.color(ratio, progress));
     this.bar.name(this.renderer.render());
   }
 

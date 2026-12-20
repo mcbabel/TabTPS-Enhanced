@@ -34,6 +34,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.incendo.cloud.minecraft.extras.MinecraftHelp;
+import org.slf4j.Logger;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 import org.spongepowered.configurate.objectmapping.meta.Comment;
 import xyz.jpenilla.tabtps.common.util.Constants;
@@ -69,7 +70,7 @@ public final class PluginSettings {
     + "This list allows defining the order in which permissions will be checked")
   private Set<String> permissionPriorities = new LinkedHashSet<>();
 
-  @Comment("Colors used in the command help menus")
+  @Comment("Colors for command help. Primary and alternate-highlight also style command accents.")
   private HelpColors helpColors = new HelpColors();
 
   @Comment("Should command output in the server console keep its colors and gradients?\nSet to false for consoles that cannot show colors, the output is then plain text")
@@ -169,9 +170,24 @@ public final class PluginSettings {
 
   @ConfigSerializable
   public static final class UpdateRates {
-    private int tab = 250;
-    private int actionBar = 250;
-    private int bossBar = 250;
+    private static final int DEFAULT_RATE = 250;
+    private int tab = DEFAULT_RATE;
+    private int actionBar = DEFAULT_RATE;
+    private int bossBar = DEFAULT_RATE;
+
+    void validate(final Logger logger) {
+      this.tab = validated("tab", this.tab, logger);
+      this.actionBar = validated("action-bar", this.actionBar, logger);
+      this.bossBar = validated("boss-bar", this.bossBar, logger);
+    }
+
+    private static int validated(final String display, final int value, final Logger logger) {
+      if (value > 0) {
+        return value;
+      }
+      logger.warn("Invalid update-rates.{} value {} in main.conf, using {} ms.", display, value, DEFAULT_RATE);
+      return DEFAULT_RATE;
+    }
 
     public int tab() {
       return this.tab;
@@ -248,11 +264,19 @@ public final class PluginSettings {
 
   @ConfigSerializable
   public static final class HelpColors {
-    private TextColor primary = TextColor.color(0x00a3ff);
+    private TextColor primary = Constants.ACCENT;
     private TextColor highlight = NamedTextColor.WHITE;
-    private TextColor alternateHighlight = TextColor.color(0x284fff);
+    private TextColor alternateHighlight = Constants.ACCENT_DARK;
     private TextColor text = NamedTextColor.GRAY;
     private TextColor accent = NamedTextColor.DARK_GRAY;
+
+    public @NonNull TextColor primary() {
+      return this.primary;
+    }
+
+    public @NonNull TextColor alternateHighlight() {
+      return this.alternateHighlight;
+    }
 
     public MinecraftHelp.@NonNull HelpColors toCloud() {
       return MinecraftHelp.helpColors(this.primary, this.highlight, this.alternateHighlight, this.text, this.accent);

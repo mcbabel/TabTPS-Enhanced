@@ -27,7 +27,6 @@ package xyz.jpenilla.tabtps.forge;
 import xyz.jpenilla.tabtps.forge.gui.ForgeGui;
 import xyz.jpenilla.tabtps.common.gui.Menu;
 import xyz.jpenilla.tabtps.common.User;
-import java.util.function.Consumer;
 import java.util.Locale;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -254,11 +253,6 @@ public final class TabTPSForge implements TabTPSPlatform<ServerPlayer, ForgeUser
   }
 
   @Override
-  public void promptChat(final @NonNull User<?> user, final @NonNull Consumer<String> input) {
-    this.gui.prompt(user, input);
-  }
-
-  @Override
   public @NonNull Locale locale(final @NonNull User<?> user) {
     return user.base() instanceof ServerPlayer ? ForgeGui.locale((ServerPlayer) user.base()) : Locale.US;
   }
@@ -288,6 +282,7 @@ public final class TabTPSForge implements TabTPSPlatform<ServerPlayer, ForgeUser
 
   @Override
   public void onReload() {
+    this.audiences.clearHud();
     final MinecraftServer current = this.server;
     if (current == null) {
       return;

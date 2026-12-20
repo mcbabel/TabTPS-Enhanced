@@ -26,7 +26,6 @@ package xyz.jpenilla.tabtps.folia;
 
 import java.nio.file.Path;
 import java.util.Locale;
-import java.util.function.Consumer;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -86,6 +85,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   private @Nullable BukkitMobCapService mobCapService;
   private Logger logger;
   private BukkitAudiences audiences;
+  private @Nullable PaperHud hud;
   private @Nullable MiniPlaceholdersHook miniPlaceholders;
   private BukkitGui gui;
 
@@ -93,6 +93,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   public void onEnable() {
     this.logger = LoggerFactory.getLogger(this.getLogger().getName());
     this.audiences = BukkitAudiences.create(this);
+    this.hud = PaperHud.create(this.logger);
     this.setupTickServices();
     this.gui = new BukkitGui(this, regionizedServer(), minecraftVersion());
 
@@ -148,7 +149,14 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
 
   @Override
   public void onReload() {
+    if (this.hud != null) {
+      this.hud.clear();
+    }
     this.getServer().getOnlinePlayers().forEach(Player::updateCommands);
+  }
+
+  @Nullable PaperHud hud() {
+    return this.hud;
   }
 
   public BukkitAudiences audiences() {
@@ -314,6 +322,11 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   }
 
   @Override
+  public boolean proxyStatsSupported() {
+    return true;
+  }
+
+  @Override
   public void showDialog(final @NonNull User<?> user, final @NonNull String dialog) {
     this.gui.showDialog(user, dialog);
   }
@@ -369,11 +382,6 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   @Override
   public void playMenuSound(final @NonNull User<?> user, final @NonNull String sound) {
     this.gui.playSound(user, sound);
-  }
-
-  @Override
-  public void promptChat(final @NonNull User<?> user, final @NonNull Consumer<String> input) {
-    this.gui.prompt(user, input);
   }
 
   @Override

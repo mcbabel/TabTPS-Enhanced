@@ -60,7 +60,6 @@ import xyz.jpenilla.tabtps.common.util.UpdateChecker;
 
 import static net.kyori.adventure.text.Component.space;
 import static net.kyori.adventure.text.Component.text;
-import static net.kyori.adventure.text.format.NamedTextColor.AQUA;
 import static net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
@@ -69,7 +68,7 @@ import static net.kyori.adventure.text.format.NamedTextColor.YELLOW;
 public final class TabTPS {
   private final TabTPSPlatform<?, ?> platform;
   private final CPUMonitor cpuMonitor;
-  private final ConfigManager configManager;
+  private volatile ConfigManager configManager;
   private final ScheduledExecutorService executor;
   private final Commands commands;
   private final GuiService gui;
@@ -80,8 +79,7 @@ public final class TabTPS {
     this.platform = platform;
     try {
       Messages.load(platform.dataDirectory().resolve("messages"));
-      this.configManager = new ConfigManager(platform.dataDirectory());
-      this.configManager.load();
+      this.configManager = this.loadConfig();
       this.applySettings();
       final ScheduledThreadPoolExecutor ex = new ScheduledThreadPoolExecutor(4, new DaemonThreadFactory("TabTPS-Worker"));
       ex.setRemoveOnCancelPolicy(true);
@@ -108,16 +106,22 @@ public final class TabTPS {
     this.platform.userService().flush();
   }
 
+  private ConfigManager loadConfig() throws IOException {
+    final ConfigManager config = new ConfigManager(this.platform.dataDirectory(), this.platform.proxyStatsSupported());
+    config.load();
+    return config;
+  }
+
   public synchronized void reload() {
     try {
-      this.configManager().load();
+      this.configManager = this.loadConfig();
     } catch (final IOException e) {
       throw new IllegalStateException("Failed to reload configs", e);
     }
     Messages.load(this.platform.dataDirectory().resolve("messages"));
     this.applySettings();
-    this.platform.userService().reload();
     this.platform().onReload();
+    this.platform.userService().reload();
   }
 
   private void applySettings() {
@@ -161,9 +165,10 @@ public final class TabTPS {
   }
 
   public @NonNull Optional<DisplayConfig> findDisplayConfig(final @NonNull User<?> player) {
-    for (final String permission : this.configManager.pluginSettings().permissionPriorities()) {
+    final ConfigManager config = this.configManager;
+    for (final String permission : config.pluginSettings().permissionPriorities()) {
       if (player.hasPermission(permission) || permission.isEmpty()) {
-        return Optional.of(this.configManager.displayConfigsByPermission().get(permission));
+        return Optional.ofNullable(config.displayConfigsByPermission().get(permission));
       }
     }
     return Optional.empty();
@@ -195,7 +200,7 @@ public final class TabTPS {
       Messages.MISC_TEXT_UPDATE_AVAILABLE.styled(GRAY, text("v" + update.latest(), GREEN), text("v" + update.current(), YELLOW)),
       space(),
       text()
-        .append(text("[", DARK_GRAY), text("Modrinth", AQUA), text("]", DARK_GRAY))
+        .append(text("[", DARK_GRAY), text("Modrinth", settings.helpColors().primary()), text("]", DARK_GRAY))
         .clickEvent(ClickEvent.openUrl(update.url()))
         .hoverEvent(Messages.MISC_TEXT_UPDATE_DOWNLOAD.styled(GREEN))
         .build()

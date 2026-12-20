@@ -29,7 +29,6 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
@@ -274,11 +273,6 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
   }
 
   @Override
-  public void promptChat(final @NonNull User<?> user, final @NonNull Consumer<String> input) {
-    this.gui.prompt(user, input);
-  }
-
-  @Override
   public @NonNull Locale locale(final @NonNull User<?> user) {
     return user.base() instanceof ServerPlayer ? ModGui.locale((ServerPlayer) user.base()) : Locale.US;
   }
@@ -308,6 +302,7 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
 
   @Override
   public void onReload() {
+    this.audiences.clearHud();
     final MinecraftServer current = this.server;
     if (current == null) {
       return;

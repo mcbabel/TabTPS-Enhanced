@@ -30,6 +30,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import org.checkerframework.framework.qual.DefaultQualifier;
 import xyz.jpenilla.tabtps.common.AbstractUser;
 import xyz.jpenilla.tabtps.common.TabTPS;
@@ -38,11 +39,14 @@ import xyz.jpenilla.tabtps.common.util.Serializers;
 @DefaultQualifier(NonNull.class)
 public final class FoliaUser extends AbstractUser<Player> {
   private final BukkitAudiences audiences;
+  private final @Nullable PaperHud hud;
   private @MonotonicNonNull Audience audience;
 
   private FoliaUser(final TabTPS tabTPS, final Player player) {
     super(tabTPS, player, player.getUniqueId());
-    this.audiences = ((TabTPSFolia) tabTPS.platform()).audiences();
+    final TabTPSFolia plugin = (TabTPSFolia) tabTPS.platform();
+    this.audiences = plugin.audiences();
+    this.hud = plugin.hud();
   }
 
   public static FoliaUser from(final TabTPS tabTPS, final Player player) {
@@ -72,6 +76,34 @@ public final class FoliaUser extends AbstractUser<Player> {
   @Override
   public int ping() {
     return this.base().getPing();
+  }
+
+  @Override
+  public void sendActionBar(final Component message) {
+    if (this.hud == null || !this.hud.send(this.base(), this.hud.actionBar, message, null)) {
+      this.audience().sendActionBar(message);
+    }
+  }
+
+  @Override
+  public void sendPlayerListHeader(final Component header) {
+    if (this.hud == null || !this.hud.send(this.base(), this.hud.header, header, null)) {
+      this.audience().sendPlayerListHeader(header);
+    }
+  }
+
+  @Override
+  public void sendPlayerListFooter(final Component footer) {
+    if (this.hud == null || !this.hud.send(this.base(), this.hud.footer, footer, null)) {
+      this.audience().sendPlayerListFooter(footer);
+    }
+  }
+
+  @Override
+  public void sendPlayerListHeaderAndFooter(final Component header, final Component footer) {
+    if (this.hud == null || !this.hud.send(this.base(), this.hud.headerAndFooter, header, footer)) {
+      this.audience().sendPlayerListHeaderAndFooter(header, footer);
+    }
   }
 
   @Override

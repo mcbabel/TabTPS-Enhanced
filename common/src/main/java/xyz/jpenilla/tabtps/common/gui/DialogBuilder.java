@@ -183,7 +183,7 @@ final class DialogBuilder {
   }
 
   static @NonNull String pretty(final @NonNull String option) {
-    if (!option.equals(option.toUpperCase(Locale.ROOT))) {
+    if (option.startsWith("_") || option.contains("__") || !option.equals(option.toUpperCase(Locale.ROOT))) {
       return option;
     }
     final StringBuilder builder = new StringBuilder();

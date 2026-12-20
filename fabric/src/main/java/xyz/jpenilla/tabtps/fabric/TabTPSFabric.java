@@ -62,7 +62,14 @@ public final class TabTPSFabric extends TabTPSMod implements ModInitializer {
     ServerLifecycleEvents.SERVER_STOPPED.register(this::serverStopped);
     ServerTickEvents.START_SERVER_TICK.register(server -> this.tickStart());
     ServerTickEvents.END_SERVER_TICK.register(this::tickEnd);
-    ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> this.playerJoined(handler.getPlayer()));
+    ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+      final ServerPlayer player = handler.getPlayer();
+      server.schedule(server.wrapRunnable(() -> {
+        if (server.getPlayerList().getPlayer(player.getUUID()) == player) {
+          this.playerJoined(player);
+        }
+      }));
+    });
     ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> this.playerLeft(handler.getPlayer()));
     ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> this.playerRespawned(newPlayer));
     ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> !this.chat(sender, message.signedContent()));

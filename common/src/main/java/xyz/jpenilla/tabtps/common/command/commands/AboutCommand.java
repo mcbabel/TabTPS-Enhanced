@@ -31,20 +31,17 @@ import xyz.jpenilla.tabtps.common.TabTPS;
 import xyz.jpenilla.tabtps.common.command.Commander;
 import xyz.jpenilla.tabtps.common.command.Commands;
 import xyz.jpenilla.tabtps.common.command.TabTPSCommand;
+import xyz.jpenilla.tabtps.common.config.PluginSettings;
 import xyz.jpenilla.tabtps.common.util.Components;
 import xyz.jpenilla.tabtps.common.util.Constants;
 
 import static net.kyori.adventure.text.Component.newline;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.event.ClickEvent.openUrl;
-import static net.kyori.adventure.text.format.NamedTextColor.AQUA;
-import static net.kyori.adventure.text.format.NamedTextColor.BLUE;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
-import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
 import static net.kyori.adventure.text.format.TextDecoration.STRIKETHROUGH;
 import static org.incendo.cloud.minecraft.extras.RichDescription.richDescription;
 import static xyz.jpenilla.tabtps.common.util.Components.gradient;
-import static xyz.jpenilla.tabtps.common.util.Serializers.MINIMESSAGE;
 
 public final class AboutCommand extends TabTPSCommand {
   public AboutCommand(final @NonNull TabTPS tabTPS, final @NonNull Commands commands) {
@@ -59,22 +56,24 @@ public final class AboutCommand extends TabTPSCommand {
   }
 
   private void executeAbout(final @NonNull CommandContext<Commander> ctx) {
-    final Component header = gradient("                                  ", style -> style.decorate(STRIKETHROUGH), BLUE, WHITE, BLUE);
+    final PluginSettings.HelpColors colors = this.tabTPS.configManager().pluginSettings().helpColors();
+    final Component header = gradient("                                  ", style -> style.decorate(STRIKETHROUGH),
+      colors.alternateHighlight(), colors.primary(), colors.alternateHighlight());
     ctx.sender().sendMessage(Components.ofChildren(
       header,
       newline(),
       text()
         .content("TabTPS Enhanced ")
-        .append(gradient(Constants.TABTPS_VERSION, BLUE, AQUA))
+        .append(gradient(Constants.TABTPS_VERSION, colors.primary(), colors.alternateHighlight()))
         .clickEvent(openUrl("https://github.com/MCbabel/TabTPS-Enhanced"))
-        .hoverEvent(MINIMESSAGE.deserialize("<rainbow>click me!")),
+        .hoverEvent(gradient("click me!", colors.primary(), colors.alternateHighlight())),
       newline(),
       text()
         .content("By ")
         .color(GRAY)
-        .append(text("MCbabel", AQUA))
+        .append(text("MCbabel", colors.primary()))
         .append(text(" & ", GRAY))
-        .append(text("jmp", BLUE)),
+        .append(text("jmp", colors.alternateHighlight())),
       newline(),
       header
     ));

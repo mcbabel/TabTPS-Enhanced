@@ -37,8 +37,9 @@ final class ServerTickRate {
     Object manager = null;
     Method tickRate = null;
     try {
-      manager = Bukkit.class.getMethod("getServerTickManager").invoke(null);
-      tickRate = manager.getClass().getMethod("getTickRate");
+      final Method getter = Bukkit.class.getMethod("getServerTickManager");
+      manager = getter.invoke(null);
+      tickRate = getter.getReturnType().getMethod("getTickRate");
     } catch (final Throwable ignored) {
       manager = null;
     }

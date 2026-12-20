@@ -163,7 +163,7 @@ public final class MemoryUtil {
     final long absB = bytes == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(bytes);
     if (absB < 1024) {
       return Components.ofChildren(
-        Components.gradient(String.valueOf(bytes), BLUE, AQUA),
+        Components.gradient(String.valueOf(bytes), Constants.ACCENT, Constants.ACCENT_DARK),
         text("B", GRAY)
       );
     }
@@ -175,7 +175,7 @@ public final class MemoryUtil {
     }
     value *= Long.signum(bytes);
     return Components.ofChildren(
-      Components.gradient(String.format("%.1f", value / 1024.0), BLUE, AQUA),
+      Components.gradient(String.format("%.1f", value / 1024.0), Constants.ACCENT, Constants.ACCENT_DARK),
       text(String.format("%ciB", ci.current()), GRAY)
     );
   }

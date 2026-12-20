@@ -43,7 +43,6 @@ import xyz.jpenilla.tabtps.common.User;
 import xyz.jpenilla.tabtps.common.config.Theme;
 import xyz.jpenilla.tabtps.common.util.Serializers;
 
-import static net.kyori.adventure.text.Component.space;
 import static net.kyori.adventure.text.Component.text;
 
 public final class ModuleRenderer {
@@ -56,10 +55,10 @@ public final class ModuleRenderer {
   private final Map<String, Module> formatModules;
 
   public static @NonNull Function<Module, Component> standardRenderFunction(final @NonNull Theme theme) {
+    final Component colon = text(": ", theme.colorScheme().textSecondary());
     return module -> text()
       .append(module.label())
-      .append(text(":", theme.colorScheme().textSecondary()))
-      .append(space())
+      .append(colon)
       .append(module.display())
       .build();
   }
@@ -86,12 +85,22 @@ public final class ModuleRenderer {
     final Iterator<Module> iterator = this.modules.iterator();
     while (iterator.hasNext()) {
       final Module module = iterator.next();
-      builder.append(this.moduleRenderFunction.apply(module));
+      appendContent(builder, this.moduleRenderFunction.apply(module));
       if (iterator.hasNext()) {
         builder.append(Objects.requireNonNull(this.separator, "separator is null but there is more than one module"));
       }
     }
     return builder.build();
+  }
+
+  private static void appendContent(final TextComponent.Builder builder, final Component part) {
+    if (part instanceof TextComponent && ((TextComponent) part).content().isEmpty() && !part.hasStyling()) {
+      for (final Component child : part.children()) {
+        appendContent(builder, child);
+      }
+    } else {
+      builder.append(part);
+    }
   }
 
   private @NonNull Component renderFormat(final @NonNull String format) {

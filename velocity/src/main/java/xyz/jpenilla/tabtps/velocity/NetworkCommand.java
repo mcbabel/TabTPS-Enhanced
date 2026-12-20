@@ -43,8 +43,6 @@ import net.kyori.adventure.text.format.TextColor;
 
 import static net.kyori.adventure.text.Component.newline;
 import static net.kyori.adventure.text.Component.text;
-import static net.kyori.adventure.text.format.NamedTextColor.AQUA;
-import static net.kyori.adventure.text.format.NamedTextColor.BLUE;
 import static net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.WHITE;
@@ -53,7 +51,7 @@ final class NetworkCommand implements SimpleCommand {
   static final String PERMISSION = "tabtps.network";
   private static final long STALE_MILLIS = Duration.ofSeconds(30).toMillis();
   private static final Component PREFIX = text()
-    .append(text("[", WHITE), text("TabTPS", BLUE), text("]", WHITE))
+    .append(text("[", WHITE), text("TabTPS", TextColor.color(0x4ADE80)), text("]", WHITE))
     .build();
 
   private final ProxyServer server;
@@ -106,7 +104,7 @@ final class NetworkCommand implements SimpleCommand {
         line.append(text("  (" + duration(age / 1000) + " old)", DARK_GRAY));
       }
       line.hoverEvent(HoverEvent.showText(text()
-        .append(text(stats.software(), AQUA))
+        .append(text(stats.software(), TextColor.color(0x14B8A6)))
         .append(newline(), text("Uptime: ", GRAY), text(duration(stats.uptimeSeconds()), WHITE))
         .append(clickable ? Component.empty().append(newline(), text("Click to join", GRAY)) : Component.empty())
         .build()));

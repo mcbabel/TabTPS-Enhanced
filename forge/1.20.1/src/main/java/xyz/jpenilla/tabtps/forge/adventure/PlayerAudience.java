@@ -71,7 +71,7 @@ final class PlayerAudience implements Audience {
 
   @Override
   public void sendActionBar(final Component message) {
-    this.player.connection.send(new ClientboundSetActionBarTextPacket(this.toNative(message)));
+    this.player.connection.send(new ClientboundSetActionBarTextPacket(this.audiences.hud(message, this.locale())));
   }
 
   @Override
@@ -94,7 +94,8 @@ final class PlayerAudience implements Audience {
   }
 
   private void sendTabList() {
-    this.player.connection.send(new ClientboundTabListPacket(this.toNative(this.header), this.toNative(this.footer)));
+    final Locale locale = this.locale();
+    this.player.connection.send(new ClientboundTabListPacket(this.audiences.hud(this.header, locale), this.audiences.hud(this.footer, locale)));
   }
 
   @Override

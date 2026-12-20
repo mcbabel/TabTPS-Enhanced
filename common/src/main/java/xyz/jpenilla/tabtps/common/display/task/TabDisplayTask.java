@@ -40,14 +40,14 @@ public final class TabDisplayTask implements Display {
   public TabDisplayTask(final @NonNull TabTPS tabTPS, final @NonNull User<?> user, final DisplayConfig.@NonNull TabSettings settings) {
     final Theme theme = tabTPS.configManager().theme(settings.theme());
     this.headerRenderer = ModuleRenderer.builder()
-      .modules(tabTPS, tabTPS.configManager().theme(settings.theme()), user, settings.headerModules())
-      .format(tabTPS, tabTPS.configManager().theme(settings.theme()), user, settings.headerFormat())
+      .modules(tabTPS, theme, user, settings.headerModules())
+      .format(tabTPS, theme, user, settings.headerFormat())
       .separator(settings.separator())
       .moduleRenderFunction(ModuleRenderer.standardRenderFunction(theme))
       .build();
     this.footerRenderer = ModuleRenderer.builder()
-      .modules(tabTPS, tabTPS.configManager().theme(settings.theme()), user, settings.footerModules())
-      .format(tabTPS, tabTPS.configManager().theme(settings.theme()), user, settings.footerFormat())
+      .modules(tabTPS, theme, user, settings.footerModules())
+      .format(tabTPS, theme, user, settings.footerFormat())
       .separator(settings.separator())
       .moduleRenderFunction(ModuleRenderer.standardRenderFunction(theme))
       .build();
@@ -60,10 +60,11 @@ public final class TabDisplayTask implements Display {
       this.user.tab().stopDisplay();
       return;
     }
-    if (this.headerRenderer.hasContent()) {
+    if (this.headerRenderer.hasContent() && this.footerRenderer.hasContent()) {
+      this.user.sendPlayerListHeaderAndFooter(this.headerRenderer.render(), this.footerRenderer.render());
+    } else if (this.headerRenderer.hasContent()) {
       this.user.sendPlayerListHeader(this.headerRenderer.render());
-    }
-    if (this.footerRenderer.hasContent()) {
+    } else if (this.footerRenderer.hasContent()) {
       this.user.sendPlayerListFooter(this.footerRenderer.render());
     }
   }

@@ -57,8 +57,17 @@ public class ConfigLoader<C> {
     final @NonNull Path configPath,
     final @NonNull ConfigurationOptions options
   ) {
+    this(configClass, configPath, options, ObjectMapper.factory());
+  }
+
+  ConfigLoader(
+    final @NonNull Class<C> configClass,
+    final @NonNull Path configPath,
+    final @NonNull ConfigurationOptions options,
+    final ObjectMapper.@NonNull Factory factory
+  ) {
     try {
-      this.mapper = ObjectMapper.factory().get(configClass);
+      this.mapper = factory.get(configClass);
     } catch (final SerializationException ex) {
       throw new IllegalStateException(
         "Failed to initialize an object mapper for type: " + configClass.getSimpleName(),

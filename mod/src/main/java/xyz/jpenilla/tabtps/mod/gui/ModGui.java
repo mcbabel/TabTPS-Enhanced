@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
@@ -79,14 +78,13 @@ import xyz.jpenilla.tabtps.mod.TabTPSMod;
 public final class ModGui {
   private static final String CLICK_HANDLER = "tabtps_click";
   private final TabTPSMod platform;
-  private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
 
   public ModGui(final @NonNull TabTPSMod platform) {
     this.platform = platform;
   }
 
   public boolean handleChat(final @NonNull ServerPlayer player, final @NonNull String text) {
-    final Consumer<String> input = this.prompts.remove(player.getUUID());
+    final Consumer<String> input = this.platform.tabTPS().gui().takePrompt(player.getUUID());
     if (input == null) {
       return false;
     }
@@ -185,7 +183,7 @@ public final class ModGui {
         player.doCloseContainer();
       }
       player.openMenu(new SimpleMenuProvider(
-        (id, inventory, opener) -> new GuiMenu(type(rows), id, inventory, container, rows, menu, user, stacks),
+        (id, inventory, opener) -> new GuiMenu(type(rows), id, inventory, container, rows, menu, stacks),
         this.platform.audiences().toNative(menu.title(), locale)
       ));
     });
@@ -195,13 +193,6 @@ public final class ModGui {
     final ServerPlayer player = player(user);
     if (player != null) {
       this.platform.server().execute(player::closeContainer);
-    }
-  }
-
-  public void prompt(final @NonNull User<?> user, final @NonNull Consumer<String> input) {
-    final ServerPlayer player = player(user);
-    if (player != null) {
-      this.prompts.put(player.getUUID(), input);
     }
   }
 
@@ -260,20 +251,18 @@ public final class ModGui {
     return base instanceof ServerPlayer ? (ServerPlayer) base : null;
   }
 
-  private static final class GuiMenu extends ChestMenu {
+  private final class GuiMenu extends ChestMenu {
     private final int size;
     private final SimpleContainer container;
-    private final User<?> user;
     private final Function<MenuItem, ItemStack> stacks;
     private Menu menu;
     private int ticks;
 
-    GuiMenu(final MenuType<?> type, final int id, final Inventory inventory, final SimpleContainer container, final int rows, final Menu menu, final User<?> user, final Function<MenuItem, ItemStack> stacks) {
+    GuiMenu(final MenuType<?> type, final int id, final Inventory inventory, final SimpleContainer container, final int rows, final Menu menu, final Function<MenuItem, ItemStack> stacks) {
       super(type, id, inventory, container, rows);
       this.size = rows * 9;
       this.container = container;
       this.menu = menu;
-      this.user = user;
       this.stacks = stacks;
     }
 
@@ -306,8 +295,8 @@ public final class ModGui {
     public void clicked(final int slot, final int button, final ContainerInput input, final Player player) {
       if (slot >= 0 && slot < this.size) {
         final MenuItem item = this.menu.item(slot);
-        if (item != null && item.action() != null) {
-          item.action().click(this.user, click(input, button));
+        if (item != null && item.action() != null && player instanceof ServerPlayer target) {
+          item.action().click(ModGui.this.platform.userService().user(target), click(input, button));
         }
       }
       this.sendAllDataToRemote();

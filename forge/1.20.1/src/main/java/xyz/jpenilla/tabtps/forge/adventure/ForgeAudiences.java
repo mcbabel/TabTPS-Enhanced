@@ -41,6 +41,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.framework.qual.DefaultQualifier;
+import xyz.jpenilla.tabtps.common.util.HudComponentCache;
 
 @DefaultQualifier(NonNull.class)
 public final class ForgeAudiences {
@@ -50,6 +51,7 @@ public final class ForgeAudiences {
   private final GsonComponentSerializer serializer = GsonComponentSerializer.builder()
     .options(JSONOptions.byDataVersion().at(SharedConstants.getCurrentVersion().getDataVersion().getVersion()))
     .build();
+  private final HudComponentCache<net.minecraft.network.chat.Component> hud = new HudComponentCache<>(this::toNative);
   private final Map<BossBar, BossBarBridge> bossBars = new ConcurrentHashMap<>();
 
   public ForgeAudiences(final Supplier<MinecraftServer> server) {
@@ -63,6 +65,14 @@ public final class ForgeAudiences {
   public net.minecraft.network.chat.Component toNative(final Component component, final Locale locale) {
     final JsonElement json = this.serializer.serializeToTree(GlobalTranslator.render(component, locale));
     return net.minecraft.network.chat.Component.Serializer.fromJson(json);
+  }
+
+  net.minecraft.network.chat.Component hud(final Component component, final Locale locale) {
+    return this.hud.get(component, locale);
+  }
+
+  public void clearHud() {
+    this.hud.clear();
   }
 
   public Component toAdventure(final net.minecraft.network.chat.Component component) {
@@ -99,5 +109,6 @@ public final class ForgeAudiences {
   public void clearBossBars() {
     this.bossBars.values().forEach(BossBarBridge::dispose);
     this.bossBars.clear();
+    this.clearHud();
   }
 }
