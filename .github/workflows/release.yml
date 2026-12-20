@@ -107,14 +107,10 @@ jobs:
         run: |
           jars=(
             "folia/build/libs/tabtps-enhanced-$VERSION.jar"
-            "forge/26.4/build/libs/tabtps-forge-mc26.4-$VERSION.jar"
-            "forge/26.3/build/libs/tabtps-forge-mc26.3-$VERSION.jar"
-            "forge/26.2/build/libs/tabtps-forge-mc26.2-$VERSION.jar"
-            "forge/26.1.2/build/libs/tabtps-forge-mc26.1.2-$VERSION.jar"
-            "fabric/26.4/build/libs/tabtps-fabric-mc26.4-$VERSION.jar"
-            "fabric/26.3/build/libs/tabtps-fabric-mc26.3-$VERSION.jar"
-            "fabric/26.2/build/libs/tabtps-fabric-mc26.2-$VERSION.jar"
-            "fabric/26.1.2/build/libs/tabtps-fabric-mc26.1.2-$VERSION.jar"
+            "forge/26.4/build/libs/tabtps-forge-mc26.4-26.4.1-$VERSION.jar"
+            "forge/26.1-26.3/build/libs/tabtps-forge-mc26.1-26.3-$VERSION.jar"
+            "fabric/26.4/build/libs/tabtps-fabric-mc26.4-26.4.1-$VERSION.jar"
+            "fabric/26.1-26.3/build/libs/tabtps-fabric-mc26.1-26.3-$VERSION.jar"
             "forge/1.20.1/build/libs/tabtps-forge-mc1.20.1-$VERSION.jar"
             "velocity/build/libs/tabtps-velocity-$VERSION.jar"
           )

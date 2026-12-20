@@ -6,6 +6,17 @@ import org.gradle.kotlin.dsl.the
 val Project.releaseNotes: Provider<String>
   get() = providers.environmentVariable("RELEASE_NOTES")
 
+data class ModTarget(val compileVersion: String, val versions: List<String>, val upperBound: String) {
+  val label = listOf(versions.first(), versions.last()).distinct().joinToString("-")
+}
+
+val Project.modTarget: ModTarget
+  get() = when (projectDir.name) {
+    "26.1-26.3" -> ModTarget("26.1.2", listOf("26.1", "26.1.1", "26.1.2", "26.2", "26.3"), "26.4")
+    "26.4" -> ModTarget("26.4", listOf("26.4", "26.4.1"), "26.5")
+    else -> error("Unknown Minecraft target: ${projectDir.name}")
+  }
+
 fun Project.lastCommitHash(): String =
   the<IndraGitExtension>().commit().orNull?.name?.substring(0, 7)
     ?: error("Could not determine git commit hash")

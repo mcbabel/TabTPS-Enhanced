@@ -6,28 +6,14 @@ plugins {
   id("net.minecraftforge.gradle")
 }
 
-val minecraftVersion = projectDir.name
+val mc = modTarget
+val minecraftVersion = mc.compileVersion
 val forgeBuild = mapOf(
   "26.1.2" to "64.1.7",
-  "26.2" to "65.1.9",
-  "26.3" to "66.1.12",
   "26.4" to "67.0.6",
 ).getValue(minecraftVersion)
-val oldestMinecraftVersion = mapOf("26.1.2" to "26.1").getOrDefault(minecraftVersion, minecraftVersion)
-val supportedMinecraftVersions = mapOf("26.1.2" to listOf("26.1", "26.1.1", "26.1.2")).getOrDefault(minecraftVersion, listOf(minecraftVersion))
 val oldestForgeMajor = mapOf("26.1.2" to "62").getOrDefault(minecraftVersion, forgeBuild.substringBefore('.'))
-val packFormat = mapOf(
-  "26.1.2" to "101",
-  "26.2" to "107",
-  "26.3" to "121",
-  "26.4" to "129",
-).getValue(minecraftVersion)
-val nextMinecraftVersion = mapOf(
-  "26.1.2" to "26.2",
-  "26.2" to "26.3",
-  "26.3" to "26.4",
-  "26.4" to "26.5",
-).getValue(minecraftVersion)
+val packFormats = mapOf("26.1" to 101, "26.3" to 121, "26.4" to 129, "26.4.1" to 129)
 
 val commandSources = if (minecraftVersion == "26.4") "26.4" else "legacy"
 sourceSets.main {
@@ -78,7 +64,7 @@ tasks {
       exclude(dependency("com.mojang:.*"))
       exclude(dependency("org.slf4j:.*"))
     }
-    archiveFileName.set("tabtps-forge-mc$minecraftVersion-${project.version}.jar")
+    archiveFileName.set("tabtps-forge-mc${mc.label}-${project.version}.jar")
     exclude("module-info.class", "META-INF/versions/*/module-info.class")
     sequenceOf(
       "org.incendo.cloud",
@@ -96,10 +82,11 @@ tasks {
     val replacements = mapOf(
       "version" to version.toString(),
       "description" to project.description,
-      "minecraftVersion" to oldestMinecraftVersion,
-      "nextMinecraftVersion" to nextMinecraftVersion,
+      "minecraftVersion" to mc.versions.first(),
+      "nextMinecraftVersion" to mc.upperBound,
       "forgeMajor" to oldestForgeMajor,
-      "packFormat" to packFormat,
+      "minFormat" to packFormats.getValue(mc.versions.first()),
+      "maxFormat" to packFormats.getValue(mc.versions.last()),
     )
     inputs.properties(replacements)
     filesMatching(listOf("META-INF/mods.toml", "pack.mcmeta")) {
@@ -115,12 +102,12 @@ tabTPSPlatform {
   productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }
 
-publishMods.displayName.set("TabTPS Enhanced ${project.version} (Forge $minecraftVersion)")
-publishMods.version.set("${project.version}+forge-$minecraftVersion")
+publishMods.displayName.set("TabTPS Enhanced ${project.version} (Forge ${mc.label})")
+publishMods.version.set("${project.version}+forge-${mc.label}")
 
 publishMods.modrinth {
   environment = ModrinthEnvironment.SERVER_ONLY
-  minecraftVersions.addAll(supportedMinecraftVersions)
+  minecraftVersions.addAll(mc.versions)
   modLoaders.add("forge")
 }
 
@@ -131,7 +118,7 @@ providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNul
     type.set(ReleaseType.STABLE)
     file.set(tabTPSPlatform.productionJar)
     changelog.set(releaseNotes)
-    minecraftVersions.addAll(supportedMinecraftVersions)
+    minecraftVersions.addAll(mc.versions)
     modLoaders.add("forge")
     javaVersions.add(JavaVersion.VERSION_25)
     clientRequired.set(false)

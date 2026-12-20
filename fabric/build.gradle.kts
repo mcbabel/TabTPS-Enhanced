@@ -6,30 +6,15 @@ plugins {
   id("net.fabricmc.fabric-loom")
 }
 
-val minecraftVersion = projectDir.name
+val mc = modTarget
+val minecraftVersion = mc.compileVersion
 val fabricApiVersion = mapOf(
   "26.1.2" to "0.155.5+26.1.2",
-  "26.2" to "0.161.2+26.2",
-  "26.3" to "0.169.4+26.3",
   "26.4" to libs.versions.fabricApi.get(),
 ).getValue(minecraftVersion)
 val placeholderApiVersion = mapOf(
   "26.1.2" to "3.0.0+26.1",
-  "26.2" to "3.1.0-beta.1+26.2",
-  "26.3" to "3.2.0+26.3",
   "26.4" to "3.3.0+26.4",
-).getValue(minecraftVersion)
-val minecraftRange = mapOf(
-  "26.1.2" to ">=26.1 <26.2",
-  "26.2" to ">=26.2 <26.3",
-  "26.3" to ">=26.3 <26.4",
-  "26.4" to ">=26.4 <26.5",
-).getValue(minecraftVersion)
-val supportedMinecraftVersions = mapOf(
-  "26.1.2" to listOf("26.1", "26.1.1", "26.1.2"),
-  "26.2" to listOf("26.2"),
-  "26.3" to listOf("26.3"),
-  "26.4" to listOf("26.4"),
 ).getValue(minecraftVersion)
 
 repositories {
@@ -95,7 +80,7 @@ tasks {
       exclude(dependency("com.mojang:.*"))
       exclude(dependency("org.slf4j:.*"))
     }
-    archiveFileName.set("tabtps-fabric-mc$minecraftVersion-${project.version}.jar")
+    archiveFileName.set("tabtps-fabric-mc${mc.label}-${project.version}.jar")
     exclude("module-info.class", "META-INF/versions/*/module-info.class")
     sequenceOf(
       "org.incendo.cloud",
@@ -113,7 +98,7 @@ tasks {
     val replacements = mapOf(
       "version" to version.toString(),
       "description" to project.description,
-      "minecraftRange" to minecraftRange,
+      "minecraftRange" to ">=${mc.versions.first()} <${mc.upperBound}",
     )
     inputs.properties(replacements)
     filesMatching("fabric.mod.json") {
@@ -130,12 +115,12 @@ tabTPSPlatform {
   productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }
 
-publishMods.displayName.set("TabTPS Enhanced ${project.version} (Fabric $minecraftVersion)")
-publishMods.version.set("${project.version}+fabric-$minecraftVersion")
+publishMods.displayName.set("TabTPS Enhanced ${project.version} (Fabric ${mc.label})")
+publishMods.version.set("${project.version}+fabric-${mc.label}")
 
 publishMods.modrinth {
   environment = ModrinthEnvironment.SERVER_ONLY
-  minecraftVersions.addAll(supportedMinecraftVersions)
+  minecraftVersions.addAll(mc.versions)
   modLoaders.add("fabric")
   requires("fabric-api")
 }
@@ -147,7 +132,7 @@ providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNul
     type.set(ReleaseType.STABLE)
     file.set(tabTPSPlatform.productionJar)
     changelog.set(releaseNotes)
-    minecraftVersions.addAll(supportedMinecraftVersions)
+    minecraftVersions.addAll(mc.versions)
     modLoaders.add("fabric")
     javaVersions.add(JavaVersion.VERSION_25)
     clientRequired.set(false)

@@ -59,26 +59,11 @@ listOf(
 include("tabtps-forge-1-20-1")
 project(":tabtps-forge-1-20-1").projectDir = file("forge/1.20.1")
 
-listOf(
-  "26.1.2",
-  "26.2",
-  "26.3",
-  "26.4",
-).forEach { version ->
-  val name = "tabtps-forge-${version.replace('.', '-')}"
-  include(name)
-  project(":$name").projectDir = file("forge/$version")
-  project(":$name").buildFileName = "../26/build.gradle.kts"
-}
-
-listOf(
-  "26.1.2",
-  "26.2",
-  "26.3",
-  "26.4",
-).forEach { version ->
-  val name = "tabtps-fabric-${version.replace('.', '-')}"
-  include(name)
-  project(":$name").projectDir = file("fabric/$version")
-  project(":$name").buildFileName = "../build.gradle.kts"
+listOf("26.1-26.3", "26.4").forEach { range ->
+  for (loader in listOf("forge", "fabric")) {
+    val name = "tabtps-$loader-${range.replace('.', '-')}"
+    include(name)
+    project(":$name").projectDir = file("$loader/$range")
+    project(":$name").buildFileName = if (loader == "forge") "../26/build.gradle.kts" else "../build.gradle.kts"
+  }
 }
