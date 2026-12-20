@@ -102,17 +102,19 @@
 
     <section id="install">
       <h2>Install</h2>
-      <p>Download the file for your server from <a href="https://modrinth.com/plugin/tabtps-folia">Modrinth</a>. There is one plugin jar for every supported server, one Forge or Fabric jar per Minecraft version and a separate jar for Velocity.</p>
+      <p>Download the file for your server from <a href="https://modrinth.com/project/6n5IVh64">Modrinth</a>. Choose the loader first, then the file that covers your Minecraft version.</p>
       <table>
         <thead><tr><th>You run</th><th>File</th><th>Folder</th></tr></thead>
         <tbody>
-          <tr><td>Folia, Canvas, Paper, Purpur, Leaf or Spigot (1.20 to 26.4)</td><td><code>tabtps-enhanced-*.jar</code></td><td><code>plugins/</code></td></tr>
-          <tr><td>Forge 26.1 to 26.4 or 1.20.1</td><td><code>tabtps-forge-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
-          <tr><td>Fabric 26.1 to 26.4, with Fabric API</td><td><code>tabtps-fabric-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
+          <tr><td>Folia, Canvas, Paper, Purpur, Leaf or Spigot (1.20 to 26.4.1)</td><td><code>tabtps-enhanced-*.jar</code></td><td><code>plugins/</code></td></tr>
+          <tr><td>Forge 26.1 to 26.4.1 or 1.20.1</td><td><code>tabtps-forge-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
+          <tr><td>Fabric 26.1 to 26.4.1, with Fabric API</td><td><code>tabtps-fabric-mc&lt;version&gt;-*.jar</code></td><td><code>mods/</code></td></tr>
           <tr><td>Velocity 3.4 or newer</td><td><code>tabtps-velocity-*.jar</code></td><td><code>plugins/</code> of the proxy</td></tr>
         </tbody>
       </table>
-      <p>Restart the server after you put the file in. The plugin needs Java 17 or newer, the Forge and Fabric mods for 26.x need Java 25. For 26.1 and 26.1.1, use the 26.1.2 jar for your loader. On Forge 26.2, use build 65.1.8 or later to avoid a server startup crash.</p>
+      <p>Minecraft 26.4.1 has been tested on Paper, Purpur, Spigot and Canvas. For Folia and Leaf, the latest tested Minecraft version is 26.3.</p>
+      <p>For Fabric and Forge, choose the <code>mc26.1-26.3</code> file for Minecraft 26.1 through 26.3, including 26.1.1 and 26.1.2. Use <code>mc26.4-26.4.1</code> for 26.4 or 26.4.1. Remove the old jar when upgrading.</p>
+      <p>Restart the server after installation. The plugin needs Java 17 or newer. The Forge and Fabric mods for 26.x need Java 25. On Forge 26.2, use build 65.1.8 or later to avoid a server startup crash.</p>
     </section>
 
     <section id="first-steps">
@@ -148,16 +150,16 @@
         <tbody>
           <tr><td><code>update-checker</code></td><td><code>true</code></td><td>Asks Modrinth once on startup whether a newer version exists for your platform and Minecraft version.</td></tr>
           <tr><td><code>update-notify-on-join</code></td><td><code>true</code></td><td>Tells players with <code>tabtps.updatenotify</code> about a new version when they join.</td></tr>
-          <tr><td><code>update-rates</code></td><td><code>250</code></td><td>Milliseconds between updates, separately for <code>tab</code>, <code>action-bar</code> and <code>boss-bar</code>.</td></tr>
+          <tr><td><code>update-rates</code></td><td><code>250</code></td><td>Milliseconds between updates, separately for <code>tab</code>, <code>action-bar</code> and <code>boss-bar</code>. Zero or negative values reset to 250 ms and produce a console warning.</td></tr>
           <tr><td><code>console-colors</code></td><td><code>true</code></td><td>Set to <code>false</code> for consoles that cannot show colors.</td></tr>
           <tr><td><code>lag-alerts</code></td><td>off</td><td>Warnings when the server lags, see <a href="#lag-alerts">Lag alerts</a>.</td></tr>
-          <tr><td><code>send-stats-to-proxy</code></td><td><code>false</code></td><td>Sends this server's values to the Velocity plugin, see <a href="#velocity">Velocity network</a>.</td></tr>
+          <tr><td><code>send-stats-to-proxy</code></td><td><code>false</code></td><td>Plugin only. Sends this server's values to the <a href="#velocity">Velocity network</a>.</td></tr>
           <tr><td><code>menu-sounds</code></td><td><code>false</code></td><td>Plays a sound when switching pages or saving in the chest menu.</td></tr>
           <tr><td><code>gui-style</code></td><td><code>auto</code></td><td>Which settings menu opens: <code>auto</code>, <code>dialog</code> or <code>chest</code>.</td></tr>
           <tr><td><code>permission-priorities</code></td><td></td><td>Order in which display config permissions are checked when a player has more than one.</td></tr>
           <tr><td><code>ignored-memory-pools</code></td><td></td><td>Memory pools that <code>/memory</code> leaves out.</td></tr>
-          <tr><td><code>help-colors</code></td><td></td><td>Colors of the <code>/tabtps help</code> menu.</td></tr>
-          <tr><td><code>prefix</code></td><td>TabTPS Enhanced</td><td>The prefix in front of chat messages, in MiniMessage.</td></tr>
+          <tr><td><code>help-colors</code></td><td><code>#4ADE80</code> and <code>#14B8A6</code></td><td>Colors for <code>/tabtps help</code>. The <code>primary</code> and <code>alternate-highlight</code> settings also control accents in commands such as <code>/tabtps about</code>.</td></tr>
+          <tr><td><code>prefix</code></td><td>[TabTPS Enhanced]</td><td>MiniMessage prefix for chat messages. To switch to the new green and teal defaults, remove <code>prefix</code>, <code>help-colors.primary</code> and <code>help-colors.alternate-highlight</code> and run <code>/tabtps reload</code>.</td></tr>
           <tr><td><code>decimal-places</code></td><td><code>2</code></td><td>Decimal places of TPS, MSPT and other values, 0 to 4.</td></tr>
           <tr><td><code>time-format</code>, <code>date-format</code></td><td><code>HH:mm</code>, <code>yyyy-MM-dd</code></td><td>Format of the <code>time</code> and <code>date</code> modules, as Java <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/format/DateTimeFormatter.html">DateTimeFormatter</a> patterns.</td></tr>
           <tr><td><code>disabled-commands</code></td><td><code>[]</code></td><td>TabTPS commands to turn off, e.g. <code>["ping", "pingall"]</code>. Disabling an alias keeps the main command available. Restart the server to apply changes.</td></tr>
@@ -192,10 +194,10 @@ boss-bar-settings {
       <table>
         <thead><tr><th>Key</th><th>What it does</th></tr></thead>
         <tbody>
-          <tr><td><code>allow</code></td><td>Whether players may turn this display on at all.</td></tr>
-          <tr><td><code>enable-on-login</code></td><td>Turns the display on when a player joins for the first time.</td></tr>
+          <tr><td><code>allow</code></td><td>Set to <code>false</code> to stop this display and hide its personal toggle. The player’s preference is kept if you allow it again.</td></tr>
+          <tr><td><code>enable-on-login</code></td><td>Turns the display on at login. Reloading the config keeps each online player’s current choice.</td></tr>
           <tr><td><code>modules</code>, <code>header-modules</code>, <code>footer-modules</code></td><td>Comma separated list of <a href="#modules">modules</a>, in the order they appear.</td></tr>
-          <tr><td><code>theme</code></td><td>Name of a file in <code>themes/</code>.</td></tr>
+          <tr><td><code>theme</code></td><td>Name of a file in <code>themes/</code> without its final <code>.conf</code>. A missing theme falls back to the default.</td></tr>
           <tr><td><code>separator</code></td><td>Text between modules, in MiniMessage, e.g. <code>" &lt;gray&gt;|&lt;/gray&gt; "</code>.</td></tr>
           <tr><td><code>fill-mode</code></td><td>Boss bar only: fill by <code>MSPT</code>, <code>TPS</code>, <code>REVERSE_MSPT</code> or <code>REVERSE_TPS</code>.</td></tr>
           <tr><td><code>overlay</code></td><td>Boss bar only: <code>PROGRESS</code>, <code>NOTCHED_6</code>, <code>NOTCHED_10</code>, <code>NOTCHED_12</code> or <code>NOTCHED_20</code>.</td></tr>
@@ -259,7 +261,7 @@ levels=[
     <section id="settings-menu">
       <h2>Settings menu</h2>
       <p><code>/tabtps gui</code>, or just <code>/tabtps</code>, opens a menu for the displays, modules, themes, custom text, lag alerts and general options, plus a page where each player turns their own displays on or off. Changes are written to the config files and take effect right away.</p>
-      <p>On Minecraft 1.21.6 and newer the menu uses Minecraft's dialog screens, on older versions a chest menu. <code>gui-style</code> in <code>main.conf</code> forces one of them. Where dialogs work, you can also switch it under General → Menu style, for example to keep the chest menu on new versions. The chest menu shows your current TPS and MSPT live on its main page, and <code>menu-sounds</code> plays a sound when you switch pages or save. In the chest menu, text values are typed in chat. A Discord webhook that is already set shows as <code>(hidden)</code>, so its token never appears in the game.</p>
+      <p>On Minecraft 1.21.6 and newer the menu uses Minecraft's dialog screens, on older versions a chest menu. <code>gui-style</code> in <code>main.conf</code> forces one of them. Where dialogs work, you can also switch it under General → Menu style, for example to keep the chest menu on new versions. The chest menu shows your current TPS and MSPT live on its main page, and <code>menu-sounds</code> plays a sound when you switch pages or save. In the chest menu, enter text in chat. Type <code>cancel</code> or reopen the menu to discard the prompt. The Displays page has arrows when there are more than nine profiles. A Discord webhook that is already set shows as <code>(hidden)</code>, so its token never appears in the game.</p>
       <img class="doc-shot" src="media/gui-dialog.png" width="1440" height="810" alt="The settings dialog with buttons for displays, lag alerts, general and your displays" loading="lazy">
     </section>
 
@@ -274,7 +276,7 @@ levels=[
           <tr><td><code>/tabtps mobcaps</code></td><td>Lists the mob caps of every world.</td><td><code>tabtps.mobcaps</code></td></tr>
           <tr><td><code>/tickinfo</code>, <code>/mspt</code></td><td>TPS and tick time overview, per region on Folia.</td><td><code>tabtps.tps</code></td></tr>
           <tr><td><code>/memory</code>, <code>/mem</code>, <code>/ram</code></td><td>Memory pools of the server.</td><td><code>tabtps.tps</code></td></tr>
-          <tr><td><code>/ping [player]</code>, <code>/pingall</code></td><td>Your ping, someone else's, or everyone's.</td><td><code>tabtps.ping</code>, <code>tabtps.ping.others</code></td></tr>
+          <tr><td><code>/ping [player]</code>, <code>/pingall [page]</code></td><td>Check a player's ping or browse all visible players alphabetically by username, ten per page.</td><td><code>tabtps.ping</code>, <code>tabtps.ping.others</code></td></tr>
           <tr><td><code>/tabtps reload</code></td><td>Loads all config files again.</td><td><code>tabtps.reload</code></td></tr>
           <tr><td><code>/networktps</code>, <code>/ntps</code></td><td>Values of every server behind Velocity. Runs on the proxy.</td><td><code>tabtps.network</code></td></tr>
         </tbody>
