@@ -15,8 +15,8 @@ java_for() {
     echo "${!var}"
     return
   fi
-  for candidate in "$HOME"/.gradle/jdks/*-"$1"-*/bin/java /usr/lib/jvm/java-"$1"-*/bin/java; do
-    if [ -x "$candidate" ]; then
+  for candidate in "$HOME"/.gradle/jdks/*-"$1"-*/bin/java "$HOME"/.gradle/jdks/*-"$1".*/bin/java /usr/lib/jvm/java-"$1"-*/bin/java; do
+    if [ -f "$candidate" ] && [ -x "$candidate" ]; then
       echo "$candidate"
       return
     fi
@@ -33,13 +33,21 @@ fetch() {
     (cd "$bt" && "$java" -Xmx2G -jar BuildTools.jar --rev "$rev" --compile spigot --output-dir out > buildtools.log 2>&1) || { echo "BuildTools failed, see $bt/buildtools.log"; return 1; }
     mv "$bt"/out/spigot-*.jar server.jar || return 1
     rm -rf "$bt"
-    echo "-jar server.jar --nogui" > launch.args
+    echo "-jar server.jar nogui" > launch.args
+    return
+  fi
+  if [[ $source == neo:* ]]; then
+    local build=${source#neo:}
+    curl -fsSL --retry 2 -o installer.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$build/neoforge-$build-installer.jar" || return 1
+    "$java" -Xmx2G -jar installer.jar --installServer > install.log 2>&1 || { echo "NeoForge installer failed, see $(pwd)/install.log"; return 1; }
+    rm -f installer.jar installer.jar.log
+    echo "@libraries/net/neoforged/neoforge/$build/unix_args.txt nogui" > launch.args
     return
   fi
   if [[ $source == forge:* ]]; then
     local forge=${source#forge:}
     curl -fsSL --retry 2 -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar" || return 1
-    "$java" -jar installer.jar --installServer . > install.log 2>&1 || { echo "Forge installer failed, see $(pwd)/install.log"; return 1; }
+    "$java" -Xmx2G -jar installer.jar --installServer . > install.log 2>&1 || { echo "Forge installer failed, see $(pwd)/install.log"; return 1; }
     rm -f installer.jar installer.jar.log
     echo "@libraries/net/minecraftforge/forge/$forge/unix_args.txt nogui" > launch.args
     return
@@ -56,7 +64,7 @@ fetch() {
   if [ "$sha" != "-" ]; then
     echo "$sha  server.jar" | sha256sum -c --quiet || { echo "Checksum mismatch for server.jar"; return 1; }
   fi
-  echo "-jar server.jar --nogui" > launch.args
+  echo "-jar server.jar nogui" > launch.args
 }
 
 run() {
@@ -67,7 +75,10 @@ run() {
     printf '%-14s SKIPPED (no Java %s found, set JAVA%s)\n' "$name" "$version" "$version"
     return 1
   fi
-  if [[ $name == forge-* || $name == fabric-* ]]; then
+  if [[ $name == sponge-* ]]; then
+    jar=$(newest_jar "../sponge/${name#sponge-}/build/libs/tabtps-sponge-mc${name#sponge-}-*.jar")
+    folder=mods
+  elif [[ $name == forge-* || $name == fabric-* || $name == neoforge-* ]]; then
     local loader=${name%%-*} mc=${name#*-}
     local range=$mc
     case $mc in
@@ -111,11 +122,22 @@ run() {
   fi
   echo eula=true > eula.txt
   printf 'server-ip=127.0.0.1\nonline-mode=false\nserver-port=%s\nview-distance=4\nsimulation-distance=4\nlevel-type=minecraft\\:flat\ngenerator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:grass_block","height":3}],"biome":"minecraft:plains"}\n' "${PORT:-25599}" > server.properties
+  local player_test=false player_status=0 player_timeout=50
+  local -a player_args=()
+  if [[ ${PLAYER_TEST:-} == afk ]]; then
+    player_args=(--afk)
+    player_timeout=145
+    echo 'pause-when-empty-seconds=-1' >> server.properties
+  fi
+  if [[ ${PLAYER_TEST:-} =~ ^(1|afk)$ && $name =~ -(26[.]4([.]1)?)$ && -z ${NO_JAR:-} && -z ${PRESEED:-} ]]; then
+    player_test=true
+    printf 'white-list=false\nnetwork-compression-threshold=-1\nenforce-secure-profile=false\n' >> server.properties
+  fi
   if [[ $name == velocity-* && ! -e velocity.toml ]]; then
     printf 'bind = "127.0.0.1:%s"\n' "${PORT:-25599}" > velocity.toml
   fi
   if [[ $name == leaf-26.2 || $name == leaf-26.3 ]] && [ ! -f config/leaf-loader.yml ]; then
-    "$java" -Xmx1G -jar server.jar --nogui > loader.log 2>&1 || return 1
+    "$java" -Xmx1G -jar server.jar nogui > loader.log 2>&1 || return 1
     [ -s config/leaf-loader.yml ] || return 1
   fi
   : > console.log
@@ -140,6 +162,10 @@ run() {
     commands+=("${extra[@]}")
   fi
   if grep -q 'Done (' console.log; then
+    if [[ $player_test == true ]]; then
+      sleep 2
+      timeout "$player_timeout" python3 "$root/check-player.py" "${name#*-}" "${PORT:-25599}" "${player_args[@]}" >&3 || player_status=1
+    fi
     for command in "${commands[@]}"; do
       echo "$command" >&3
       sleep 2
@@ -150,6 +176,14 @@ run() {
   kill "$server" 2>/dev/null || true
   wait "$server" 2>/dev/null
   local status=$?
+  if [[ ${PLAYER_TEST:-} == afk ]] && { ! grep -qi 'Timeout expired' console.log || grep -q 'Failed to watch settings menu clicks' console.log; }; then
+    echo "$name: AFK timer failed or click handler was installed on the fake player" >&2
+    player_status=1
+  fi
+  if [[ $player_status != 0 ]]; then
+    echo "$name: player test failed" >&2
+    status=1
+  fi
   exec 3>&-
   cp console.log "$root/logs/$name.log"
   local mode tps exceptions
@@ -157,7 +191,7 @@ run() {
     mode="FAILED START"
   elif [ -n "${NO_JAR:-}" ]; then
     mode="server only"
-  elif grep -Eqi 'Error (occurred while )?enabling TabTPS|Could not pass event .* to TabTPS|Could not load .*tabtps|Error executing command .*tabtps|unexpected error occurred during command execution|unexpected exception executing command|failed to resolve player selector' console.log; then
+  elif grep -Eqi 'Failed to construct plugin tabtps|Could not execute command .* from plugin .tabtps.|Error (occurred while )?enabling TabTPS|Could not pass event .* to TabTPS|Could not load .*tabtps|Error executing command .*tabtps|unexpected error occurred during command execution|unexpected exception executing command|failed to resolve player selector' console.log; then
     mode="PLUGIN ERROR"
   elif [[ $name == velocity-* ]]; then
     grep -q "Loaded plugin tabtps" console.log && mode="proxy" || mode="NOT ENABLED"
@@ -165,7 +199,7 @@ run() {
     mode="per region"
   elif grep -q "is not a regionized server" console.log; then
     mode="global"
-  elif [[ $name == forge-* || $name == fabric-* ]] && grep -q "Server Tick Information" console.log; then
+  elif [[ $folder == mods ]] && grep -q "Server Tick Information" console.log; then
     mode=${name%%-*}
   else
     mode="NOT ENABLED"
@@ -194,6 +228,11 @@ run() {
 if [ $# -eq 0 ]; then
   echo "Usage: $0 all | <name>...   (names from servers.txt)"
   awk '{print "  " $1}' servers.txt
+  exit 1
+fi
+
+if [[ ${PLAYER_TEST:-} == afk && ( $# != 1 || ! $1 =~ ^fabric-26[.]4([.]1)?$ || -z ${EXTRA_PLUGINS:-} || -n ${PRESEED:-} || -n ${NO_JAR:-} ) ]]; then
+  echo "Use PLAYER_TEST=afk with one clean Fabric 26.4 or 26.4.1 server and an Unplugged AFK jar in EXTRA_PLUGINS" >&2
   exit 1
 fi
 
