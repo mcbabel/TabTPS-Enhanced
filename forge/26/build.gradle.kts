@@ -17,7 +17,7 @@ val packFormats = mapOf("26.1" to 101, "26.3" to 121, "26.4" to 129, "26.4.1" to
 
 val commandSources = if (minecraftVersion == "26.4") "26.4" else "legacy"
 sourceSets.main {
-  java.setSrcDirs(listOf(rootProject.file("mod/src/main/java"), rootProject.file("mod/src/$commandSources/java"), rootProject.file("forge/26/src/main/java")))
+  java.setSrcDirs(listOf(rootProject.file("mod/src/main/java"), rootProject.file("mod/src/dialogs/java"), rootProject.file("mod/src/$commandSources/java"), rootProject.file("forge/26/src/main/java")))
   resources.setSrcDirs(listOf(rootProject.file("forge/26/src/main/resources")))
 }
 

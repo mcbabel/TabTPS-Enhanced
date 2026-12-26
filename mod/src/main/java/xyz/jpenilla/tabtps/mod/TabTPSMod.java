@@ -35,6 +35,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.incendo.cloud.SenderMapper;
@@ -58,6 +60,7 @@ import xyz.jpenilla.tabtps.mod.command.ModCommandManager;
 import xyz.jpenilla.tabtps.mod.command.ModConsoleCommander;
 import xyz.jpenilla.tabtps.mod.command.ModPingCommand;
 import xyz.jpenilla.tabtps.mod.command.ModTickInfoCommandFormatter;
+import xyz.jpenilla.tabtps.mod.gui.ModDialogs;
 import xyz.jpenilla.tabtps.mod.gui.ModGui;
 import xyz.jpenilla.tabtps.mod.service.ModMobCapService;
 import xyz.jpenilla.tabtps.mod.service.ModTickTimeService;
@@ -68,6 +71,7 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
   private final Path dataDirectory;
   private final ModAudiences audiences = new ModAudiences(this::server);
   private final ModMobCapService mobCapService = new ModMobCapService();
+  private final ModDialogs dialogs = new ModDialogs(this);
   private final ModGui gui = new ModGui(this);
   private final ModUserService userService;
   private final ModCommandManager commandManager;
@@ -76,7 +80,7 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
   private volatile ModTickTimeService tickTimeService = new ModTickTimeService(null);
   private int ticks;
 
-  protected TabTPSMod(final @NonNull Path dataDirectory, final @NonNull Path modJar) {
+  protected TabTPSMod(final @NonNull Path dataDirectory, final @Nullable Path modJar) {
     TranslatableProvider.MOD_JAR_OVERRIDE = modJar;
     this.dataDirectory = dataDirectory;
     this.userService = new ModUserService(this);
@@ -103,7 +107,7 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
   }
 
   protected @NonNull Predicate<CommandSourceStack> commandRequirement(final @NonNull Predicate<CommandSourceStack> requirement) {
-    return requirement;
+    return ModCommandManager.defaultRequirement(requirement);
   }
 
   protected void registerCommands(final @NonNull CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -125,6 +129,10 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
 
   protected void tickEnd(final @NonNull MinecraftServer server) {
     this.tickTimeService.tickEnd();
+    this.updateMobCaps(server);
+  }
+
+  protected void updateMobCaps(final @NonNull MinecraftServer server) {
     if (++this.ticks % 20 == 0) {
       this.mobCapService.update(server);
     }
@@ -144,7 +152,7 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
 
   protected void playerJoined(final @NonNull ServerPlayer player) {
     this.userService.handleJoin(player);
-    this.gui.watchClicks(player);
+    this.dialogs.watchClicks(player);
   }
 
   protected void playerLeft(final @NonNull ServerPlayer player) {
@@ -234,27 +242,31 @@ public abstract class TabTPSMod implements TabTPSPlatform<ServerPlayer, ModUser>
 
   @Override
   public boolean dialogsSupported() {
-    return true;
+    return ModDialogs.SUPPORTED;
   }
 
   @Override
   public boolean customClicksSupported() {
-    return true;
+    return ModDialogs.SUPPORTED;
   }
 
   @Override
   public void closeDialog(final @NonNull User<?> user) {
-    this.gui.closeDialog(user);
+    this.dialogs.closeDialog(user);
   }
 
   @Override
   public void showDialog(final @NonNull User<?> user, final @NonNull String dialog) {
-    this.gui.showDialog(user, dialog);
+    this.dialogs.showDialog(user, dialog);
   }
 
   @Override
   public boolean menusSupported() {
     return true;
+  }
+
+  public void refreshPreview(final ServerPlayer viewer, final SimpleContainer inventory, final int slot, final ItemStack icon) {
+    inventory.setItem(slot, icon);
   }
 
   @Override

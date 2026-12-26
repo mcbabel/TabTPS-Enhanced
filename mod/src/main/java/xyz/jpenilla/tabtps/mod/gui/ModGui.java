@@ -23,18 +23,10 @@
  */
 package xyz.jpenilla.tabtps.mod.gui;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
-import io.netty.channel.Channel;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
@@ -43,17 +35,9 @@ import net.kyori.adventure.translation.Translator;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.HandlerNames;
-import net.minecraft.network.protocol.common.ClientboundClearDialogPacket;
-import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
-import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
@@ -70,13 +54,11 @@ import net.minecraft.world.item.component.ItemLore;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import xyz.jpenilla.tabtps.common.User;
-import xyz.jpenilla.tabtps.common.gui.GuiService;
 import xyz.jpenilla.tabtps.common.gui.Menu;
 import xyz.jpenilla.tabtps.common.gui.MenuItem;
 import xyz.jpenilla.tabtps.mod.TabTPSMod;
 
 public final class ModGui {
-  private static final String CLICK_HANDLER = "tabtps_click";
   private final TabTPSMod platform;
 
   public ModGui(final @NonNull TabTPSMod platform) {
@@ -90,64 +72,6 @@ public final class ModGui {
     }
     this.platform.server().execute(() -> input.accept(text));
     return true;
-  }
-
-  public void watchClicks(final @NonNull ServerPlayer player) {
-    try {
-      final Field connectionField = ServerCommonPacketListenerImpl.class.getDeclaredField("connection");
-      connectionField.setAccessible(true);
-      final Field channelField = Connection.class.getDeclaredField("channel");
-      channelField.setAccessible(true);
-      final Channel channel = (Channel) channelField.get(connectionField.get(player.connection));
-      if (channel == null || channel.pipeline().get(CLICK_HANDLER) != null) {
-        return;
-      }
-      final UUID uuid = player.getUUID();
-      channel.pipeline().addBefore(HandlerNames.PACKET_HANDLER, CLICK_HANDLER, new ChannelInboundHandlerAdapter() {
-        @Override
-        public void channelRead(final ChannelHandlerContext context, final Object message) {
-          if (message instanceof ServerboundCustomClickActionPacket packet && packet.id().toString().equals(GuiService.CLICK_ID)) {
-            final String payload = packet.payload().map(Tag::toString).orElse("");
-            ModGui.this.platform.server().execute(() -> {
-              final ServerPlayer target = ModGui.this.platform.server().getPlayerList().getPlayer(uuid);
-              if (target != null) {
-                ModGui.this.platform.tabTPS().gui().click(ModGui.this.platform.userService().user(target), payload);
-              }
-            });
-            return;
-          }
-          context.fireChannelRead(message);
-        }
-      });
-    } catch (final ReflectiveOperationException | RuntimeException e) {
-      this.platform.logger().warn("Failed to watch settings menu clicks", e);
-    }
-  }
-
-  public void closeDialog(final @NonNull User<?> user) {
-    final ServerPlayer player = player(user);
-    if (player != null) {
-      this.platform.server().execute(() -> player.connection.send(ClientboundClearDialogPacket.INSTANCE));
-    }
-  }
-
-  public void showDialog(final @NonNull User<?> user, final @NonNull String json) {
-    final ServerPlayer player = player(user);
-    if (player == null) {
-      return;
-    }
-    this.platform.server().execute(() -> {
-      try {
-        final RegistryOps<JsonElement> ops = this.platform.server().registryAccess().createSerializationContext(JsonOps.INSTANCE);
-        final Dialog dialog = Dialog.DIRECT_CODEC.parse(ops, JsonParser.parseString(json)).getOrThrow();
-        if (player.containerMenu instanceof GuiMenu) {
-          player.closeContainer();
-        }
-        player.openDialog(Holder.direct(dialog));
-      } catch (final RuntimeException e) {
-        this.platform.logger().warn("Failed to show the settings dialog", e);
-      }
-    });
   }
 
   public void playSound(final @NonNull User<?> user, final @NonNull String sound) {
@@ -183,7 +107,7 @@ public final class ModGui {
         player.doCloseContainer();
       }
       player.openMenu(new SimpleMenuProvider(
-        (id, inventory, opener) -> new GuiMenu(type(rows), id, inventory, container, rows, menu, stacks),
+        (id, inventory, opener) -> new GuiMenu(type(rows), id, inventory, container, rows, menu, stacks, player),
         this.platform.audiences().toNative(menu.title(), locale)
       ));
     });
@@ -246,20 +170,22 @@ public final class ModGui {
     }
   }
 
-  private static @Nullable ServerPlayer player(final User<?> user) {
+  static @Nullable ServerPlayer player(final User<?> user) {
     final Object base = user.base();
     return base instanceof ServerPlayer ? (ServerPlayer) base : null;
   }
 
-  private final class GuiMenu extends ChestMenu {
+  final class GuiMenu extends ChestMenu {
+    private final ServerPlayer viewer;
     private final int size;
     private final SimpleContainer container;
     private final Function<MenuItem, ItemStack> stacks;
     private Menu menu;
     private int ticks;
 
-    GuiMenu(final MenuType<?> type, final int id, final Inventory inventory, final SimpleContainer container, final int rows, final Menu menu, final Function<MenuItem, ItemStack> stacks) {
+    GuiMenu(final MenuType<?> type, final int id, final Inventory inventory, final SimpleContainer container, final int rows, final Menu menu, final Function<MenuItem, ItemStack> stacks, final ServerPlayer viewer) {
       super(type, id, inventory, container, rows);
+      this.viewer = viewer;
       this.size = rows * 9;
       this.container = container;
       this.menu = menu;
@@ -284,7 +210,7 @@ public final class ModGui {
       if (this.menu.live() && ++this.ticks % 20 == 0) {
         for (final Map.Entry<Integer, MenuItem> entry : this.menu.refresh().entrySet()) {
           if (entry.getKey() < this.size) {
-            this.container.setItem(entry.getKey(), this.stacks.apply(entry.getValue()));
+            ModGui.this.platform.refreshPreview(this.viewer, this.container, entry.getKey(), this.stacks.apply(entry.getValue()));
           }
         }
       }

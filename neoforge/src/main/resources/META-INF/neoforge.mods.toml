@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+issueTrackerURL="https://github.com/MCbabel/TabTPS-Enhanced/issues"
+
+[[mods]]
+modId="tabtps"
+version="${version}"
+displayName="TabTPS Enhanced"
+authors="MCbabel, jmp"
+description='''${description}'''
+${iconProperty}="tabtps.png"
+displayURL="https://tabtps.mcbabel.de"
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.tabtps]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.tabtps]]
+modId="minecraft"
+type="required"
+versionRange="${mc}"
+ordering="NONE"
+side="BOTH"

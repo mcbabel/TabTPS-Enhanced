@@ -1,0 +1,19 @@
+{
+  "global": {
+    "loader": { "name": "java_plain", "version": "1.0" },
+    "license": "MIT"
+  },
+  "plugins": [
+    {
+      "id": "tabtps",
+      "name": "TabTPS Enhanced",
+      "version": "${version}",
+      "description": "${description}",
+      "entrypoint": "xyz.jpenilla.tabtps.sponge.TabTPSSponge",
+      "dependencies": [
+        { "id": "spongeapi", "version": "22.0.0-SNAPSHOT" },
+        { "id": "minecraft", "version": "${minecraftRange}" }
+      ]
+    }
+  ]
+}

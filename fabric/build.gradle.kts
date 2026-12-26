@@ -46,7 +46,7 @@ indra {
 
 val commandSources = if (minecraftVersion == "26.4") "26.4" else "legacy"
 sourceSets.main {
-  java.setSrcDirs(listOf(rootProject.file("mod/src/main/java"), rootProject.file("mod/src/$commandSources/java"), rootProject.file("fabric/src/main/java")))
+  java.setSrcDirs(listOf(rootProject.file("mod/src/main/java"), rootProject.file("mod/src/dialogs/java"), rootProject.file("mod/src/$commandSources/java"), rootProject.file("fabric/src/main/java")))
   resources.setSrcDirs(listOf(rootProject.file("fabric/src/main/resources")))
 }
 
@@ -98,6 +98,7 @@ tasks {
     val replacements = mapOf(
       "version" to version.toString(),
       "description" to project.description,
+      "javaVersion" to 25,
       "minecraftRange" to ">=${mc.versions.first()} <${mc.upperBound}",
     )
     inputs.properties(replacements)
@@ -123,6 +124,7 @@ publishMods.modrinth {
   minecraftVersions.addAll(mc.versions)
   modLoaders.add("fabric")
   requires("fabric-api")
+  optional("placeholder-api")
 }
 
 providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNull?.let { curseforgeProject ->
@@ -138,5 +140,6 @@ providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNul
     clientRequired.set(false)
     serverRequired.set(true)
     requires("fabric-api")
+    optional("text-placeholder-api")
   }
 }

@@ -42,6 +42,8 @@ import com.mojang.brigadier.tree.CommandNode;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.commands.arguments.FloatArgument;
@@ -54,6 +56,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 final class CommandNodes {
   private CommandNodes() {
+  }
+
+  static Predicate<CommandSourceStack> defaultRequirement(final Predicate<CommandSourceStack> original) {
+    return Commands.hasPermission(PermissionCheck.AlwaysPass.INSTANCE);
   }
 
   static CommandNode<CommandSourceStack> prepare(

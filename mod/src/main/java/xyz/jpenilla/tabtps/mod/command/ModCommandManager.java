@@ -73,7 +73,19 @@ public final class ModCommandManager extends CommandManager<Commander>
     this.brigadierManager = new CloudBrigadierManager<>(this, senderMapper);
   }
 
+  public static Predicate<CommandSourceStack> defaultRequirement(final Predicate<CommandSourceStack> original) {
+    return CommandNodes.defaultRequirement(original);
+  }
+
   public void registerCommands(final CommandDispatcher<CommandSourceStack> dispatcher, final UnaryOperator<Predicate<CommandSourceStack>> requirements) {
+    this.registerCommands(dispatcher, requirements, new CloudBrigadierCommand<>(this, this.brigadierManager));
+  }
+
+  public void registerCommands(
+    final CommandDispatcher<CommandSourceStack> dispatcher,
+    final UnaryOperator<Predicate<CommandSourceStack>> requirements,
+    final com.mojang.brigadier.Command<CommandSourceStack> handler
+  ) {
     this.lockRegistration();
     final RootCommandNode<CommandSourceStack> root = dispatcher.getRoot();
     for (final Command<Commander> command : this.registration.commands) {
@@ -81,7 +93,7 @@ public final class ModCommandManager extends CommandManager<Commander>
       final LiteralCommandNode<CommandSourceStack> node = (LiteralCommandNode<CommandSourceStack>) CommandNodes.prepare(this.brigadierManager.literalBrigadierNodeFactory().createNode(
         first.name(),
         command,
-        new CloudBrigadierCommand<>(this, this.brigadierManager)
+        handler
       ), requirements);
       root.addChild(node);
       for (final String alias : first.alternativeAliases()) {

@@ -67,3 +67,14 @@ listOf("26.1-26.3", "26.4").forEach { range ->
     project(":$name").buildFileName = if (loader == "forge") "../26/build.gradle.kts" else "../build.gradle.kts"
   }
 }
+
+fun minecraftModule(loader: String, version: String) {
+  val name = "tabtps-$loader-${version.replace('.', '-')}"
+  include(name)
+  project(":$name").projectDir = file("$loader/$version")
+  project(":$name").buildFileName = "../../mod/build.gradle.kts"
+}
+
+listOf("1.20.1", "1.21.1", "1.21.4", "1.21.8", "1.21.10", "1.21.11").forEach { minecraftModule("fabric", it) }
+listOf("1.21.1", "1.21.11", "26.1-26.3", "26.4").forEach { minecraftModule("neoforge", it) }
+minecraftModule("sponge", "26.4.1")

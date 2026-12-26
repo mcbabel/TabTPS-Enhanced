@@ -33,6 +33,10 @@ final class CommandNodes {
   private CommandNodes() {
   }
 
+  static Predicate<CommandSourceStack> defaultRequirement(final Predicate<CommandSourceStack> original) {
+    return original;
+  }
+
   static CommandNode<CommandSourceStack> prepare(
     final CommandNode<CommandSourceStack> node,
     final UnaryOperator<Predicate<CommandSourceStack>> requirement

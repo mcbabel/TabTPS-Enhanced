@@ -70,7 +70,7 @@ public final class TabTPSFabric extends TabTPSMod implements ModInitializer {
         }
       }));
     });
-    ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> this.playerLeft(handler.getPlayer()));
+    ServerPlayerEvents.LEAVE.register(this::playerLeft);
     ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> this.playerRespawned(newPlayer));
     ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, sender, params) -> !this.chat(sender, message.signedContent()));
 
