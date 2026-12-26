@@ -98,7 +98,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
 
       - name: Build
-        run: ./gradlew build --console=plain
+        run: ./gradlew build --no-parallel --max-workers=2 --console=plain
 
       - name: Create GitHub release
         if: env.MODE == 'new release'
@@ -106,14 +106,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           jars=(
-            "folia/build/libs/tabtps-enhanced-$VERSION.jar"
-            "forge/26.4/build/libs/tabtps-forge-mc26.4-26.4.1-$VERSION.jar"
-            "forge/26.1-26.3/build/libs/tabtps-forge-mc26.1-26.3-$VERSION.jar"
-            "fabric/26.4/build/libs/tabtps-fabric-mc26.4-26.4.1-$VERSION.jar"
-            "fabric/26.1-26.3/build/libs/tabtps-fabric-mc26.1-26.3-$VERSION.jar"
-            "forge/1.20.1/build/libs/tabtps-forge-mc1.20.1-$VERSION.jar"
-            "velocity/build/libs/tabtps-velocity-$VERSION.jar"
+            "build/libs/tabtps-enhanced-$VERSION.jar"
+            "build/libs/tabtps-velocity-$VERSION.jar"
+            "build/libs/tabtps-sponge-mc26.4.1-$VERSION.jar"
+            "build/libs/tabtps-forge-mc1.20.1-$VERSION.jar"
           )
+          for loader in fabric forge neoforge; do
+            jars+=("build/libs/tabtps-$loader-mc26.1-26.3-$VERSION.jar" "build/libs/tabtps-$loader-mc26.4-26.4.1-$VERSION.jar")
+          done
+          for mc in 1.20.1 1.21.1 1.21.4 1.21.8 1.21.10 1.21.11; do
+            jars+=("build/libs/tabtps-fabric-mc$mc-$VERSION.jar")
+          done
+          for mc in 1.21.1 1.21.11; do
+            jars+=("build/libs/tabtps-neoforge-mc$mc-$VERSION.jar")
+          done
           for jar in "${jars[@]}"; do
             if [ ! -f "$jar" ]; then
               echo "$jar was not built"
@@ -131,17 +137,17 @@ jobs:
         env:
           PUBLISH: "true"
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-        run: ./gradlew publishModrinth --console=plain
+        run: ./gradlew publishModrinth --no-parallel --max-workers=2 --console=plain
 
       - name: Publish to Hangar
         if: env.PUBLISH_HANGAR == 'true'
         env:
           HANGAR_TOKEN: ${{ secrets.HANGAR_TOKEN }}
-        run: ./gradlew :tabtps-folia:publishPluginPublicationToHangar --console=plain
+        run: ./gradlew :tabtps-folia:publishPluginPublicationToHangar --no-parallel --max-workers=2 --console=plain
 
       - name: Publish to CurseForge
         if: env.PUBLISH_CURSEFORGE == 'true'
         env:
           PUBLISH: "true"
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: ./gradlew publishCurseforge --console=plain
+        run: ./gradlew publishCurseforge --no-parallel --max-workers=2 --console=plain

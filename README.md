@@ -11,7 +11,7 @@
 
 Shows TPS, MSPT and other server stats in the tab list, action bar and boss bar. On Folia every player sees the values of the region they are in, not a server-wide average.
 
-TabTPS Enhanced (formerly TabTPS Folia) started as a Folia fork of [TabTPS by jpenilla](https://github.com/jpenilla/TabTPS). Since 1.2.0 it also runs on Canvas, Paper, Purpur, Leaf and Spigot, since 1.3.0 as a Forge mod and since 1.5.0 as a Fabric mod.
+TabTPS Enhanced (formerly TabTPS Folia) started as a Folia fork of [TabTPS by jpenilla](https://github.com/jpenilla/TabTPS). Since 1.2.0 it also runs on Canvas, Paper, Purpur, Leaf and Spigot, since 1.3.0 as a Forge mod and since 1.5.0 as a Fabric mod. Version 1.6.0 adds NeoForge and SpongeVanilla.
 
 Download: [Modrinth](https://modrinth.com/plugin/tabtps-folia) or [GitHub releases](https://github.com/MCbabel/TabTPS-Enhanced/releases)
 
@@ -21,13 +21,13 @@ Website and documentation: [tabtps.mcbabel.de](https://tabtps.mcbabel.de/) ([doc
 
 ### Plugin
 
-One jar for all of these servers, requires **Java 17+** and Minecraft **1.20 – 26.4.1**:
+Use `tabtps-enhanced-*.jar` in `plugins/`. The main range is Minecraft **1.20 – 26.4.1**. Older Paper builds are listed individually below. Use the Java version required by your server. The old Paper tests used Java 8 through 1.16.5 and Java 17 on 1.18.2 and 1.19.4.
 
 | Server | Tick data | Tested on |
 |---|---|---|
 | [Folia](https://papermc.io/software/folia) | per region | 1.20.1, 1.20.2, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.6, 1.21.8, 1.21.11, 26.1.2, 26.2, 26.3 |
 | [Canvas](https://canvasmc.io) (Folia fork) | per region | 26.3, 26.4, 26.4.1 (alpha) |
-| [Paper](https://papermc.io/software/paper) | global | 1.20.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 |
+| [Paper](https://papermc.io/software/paper) | global | 1.8.8, 1.12.2, 1.16.5, 1.18.2, 1.19.4, 1.20.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 |
 | [Purpur](https://purpurmc.org) | global | 1.20.1, 1.21.4, 1.21.10, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 |
 | [Leaf](https://www.leafmc.one) | global | 1.21.4, 26.1.2, 26.2, 26.3 |
 | [Spigot](https://www.spigotmc.org) | global | 1.20.1, 1.21.1, 1.21.4, 26.1.2, 26.2, 26.3, 26.4, 26.4.1 |
@@ -40,28 +40,50 @@ Use the `mc26.1-26.3` Forge jar for Minecraft 26.1 through 26.3, including 26.1.
 
 | Minecraft | Forge builds tested | Java | Tested on |
 |---|---|---|---|
-| 26.4.1 | 68.0.1 | 25 | dedicated server, singleplayer |
-| 26.4 | 67.0.6 | 25 | dedicated server |
-| 26.3 | 66.1.12 | 25 | dedicated server, singleplayer |
-| 26.2 | 65.1.9 | 25 | dedicated server |
-| 26.1, 26.1.1, 26.1.2 (one jar) | 62.0.9, 63.0.2, 64.1.7 | 25 | dedicated server |
+| 26.4.1 | 68.0.1, 68.0.2 | 25 | dedicated server, singleplayer on 68.0.1 |
+| 26.4 | 67.0.6, 67.0.8 | 25 | dedicated server |
+| 26.3 | 66.1.12, 66.1.13 | 25 | dedicated server, singleplayer on 66.1.12 |
+| 26.2 | 65.1.9, 65.1.10 | 25 | dedicated server |
+| 26.1, 26.1.1, 26.1.2 (one jar) | 62.0.9, 63.0.2, 64.1.7, 64.1.8 | 25 | dedicated server |
 | 1.20.1 | 47.4.29 | 17 | dedicated server, singleplayer |
 
 For 26.2 use Forge 65.1.8 or later. Forge 65.1.7 crashes during dedicated server startup even without mods.
 
 Put the jar into the `mods/` folder. It only runs on the server side: players do not need it to join a server, and in singleplayer it runs on the built-in server. The config lives in `config/tabtps/`. Permissions go through Forge's permission API, so permission mods that hook into it (for example LuckPerms) can grant them; without one, the display and command permissions default to operators. In singleplayer the world owner always has every permission, so the displays work without cheats.
 
+### NeoForge mod
+
+Install the matching `tabtps-neoforge-*.jar` in `mods/`. NeoForge uses its own permission API. The world owner in singleplayer and operators on a dedicated server have access by default.
+
+| Minecraft | File label | Java |
+|---|---|---|
+| 1.21.1 or 1.21.11 | `mc1.21.1` or `mc1.21.11` | 21 |
+| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | `mc26.1-26.3` | 25 |
+| 26.4, 26.4.1 | `mc26.4-26.4.1` | 25 |
+
+**[NeoForge issue #3879](https://github.com/neoforged/NeoForge/issues/3879)** can disconnect players during login on the 26.4 series. Non-NeoForge clients may see “Network Protocol Error” while the server logs `neoforge:vanilla_filter`. We reproduced it with vanilla clients on 26.4.1.4-beta and 26.4.1.5-beta, including an empty server on the latter. A matching NeoForge client connected in our tests without TabTPS on the client. Check first joins and reconnects before updating a live server.
+
+### SpongeVanilla
+
+Use `tabtps-sponge-mc26.4.1-*.jar` in `mods/` on SpongeVanilla 26.4.1 (API 22, Java 25). It uses Sponge permissions and keeps its settings in `config/tabtps/`. Support is experimental and limited to this Minecraft version.
+
 ### Fabric mod
 
-Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version alongside the mod. Use the `mc26.1-26.3` Fabric jar for Minecraft 26.1 through 26.3 and `mc26.4-26.4.1` for 26.4 or 26.4.1. These server tests used Fabric Loader 0.20.1.
+Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version alongside the mod. Use the `mc26.1-26.3` Fabric jar for Minecraft 26.1 through 26.3 and `mc26.4-26.4.1` for 26.4 or 26.4.1. For older releases, use the file matching your exact Minecraft version. These server tests used Fabric Loader 0.20.1.
 
 | Minecraft | Fabric API tested | Java | Tested on |
 |---|---|---|---|
-| 26.4.1 | 0.170.0+26.4.1 | 25 | dedicated server, singleplayer |
+| 26.4.1 | 0.170.0, 0.170.1 | 25 | dedicated server, singleplayer on 0.170.0 |
 | 26.4 | 0.169.4+26.4 | 25 | dedicated server |
 | 26.3 | 0.169.4+26.3 | 25 | dedicated server |
 | 26.2 | 0.161.2+26.2 | 25 | dedicated server |
 | 26.1, 26.1.1, 26.1.2 (one jar) | 0.155.5+26.1.2 | 25 | dedicated server |
+| 1.21.11 | 0.141.7 | 21 | dedicated server |
+| 1.21.10 | 0.138.4 | 21 | dedicated server |
+| 1.21.8 | 0.136.1 | 21 | dedicated server |
+| 1.21.4 | 0.119.4 | 21 | dedicated server |
+| 1.21.1 | 0.116.19 | 21 | dedicated server |
+| 1.20.1 | 0.92.13 | 17 | dedicated server |
 
 Like the Forge mod it only runs on the server side and keeps its config in `config/tabtps/`. Permissions go through the [fabric-permissions-api](https://github.com/lucko/fabric-permissions-api) when a mod like LuckPerms provides it; without one, the display and command permissions default to operators, and in singleplayer the world owner has every permission.
 
@@ -72,7 +94,7 @@ An optional Velocity plugin shows the TPS, MSPT and player counts of all backend
 1. Put `tabtps-velocity-*.jar` into the proxy's `plugins/` folder.
 2. On every backend server that runs the TabTPS plugin, set `send-stats-to-proxy=true` in `main.conf` and run `/tabtps reload`.
 
-The backends send their values every 5 seconds through a player connection, so a server without players shows its last known values with their age, or `no data`. Forge and Fabric servers do not send data yet. Messages on that channel that come from a client instead of a backend server are dropped.
+The backends send their values every 5 seconds through a player connection, so a server without players shows its last known values with their age, or `no data`. Only the Bukkit plugin sends data to Velocity. Messages on that channel that come from a client instead of a backend server are dropped.
 
 ![/networktps on the proxy](assets/media/network.png)
 
@@ -106,7 +128,7 @@ These modules can be used in display configs:
 | `mob_caps` | Mob cap usage of the player's world for every category | left out on Folia and Canvas |
 | `mob_cap_<category>` | One category, e.g. `mob_cap_monster`, `mob_cap_creature` | left out on Folia and Canvas |
 
-Mob cap categories: `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient`. On Forge and Fabric the values come straight from Minecraft's spawner, on Paper, Purpur, Leaf and Spigot they are counted once a second from the server's entities and the chunks around players. Folia ticks mob caps per region and does not allow counting a whole world, so there the mob cap modules are left out.
+Mob cap categories: `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient`. On Forge, NeoForge, Fabric and Sponge the values come straight from Minecraft's spawner, on Paper, Purpur, Leaf and Spigot they are counted once a second from the server's entities and the chunks around players. Folia ticks mob caps per region and does not allow counting a whole world, so there the mob cap modules are left out.
 
 ### Live Information Displays
 
@@ -123,7 +145,7 @@ Mob cap categories: `monster`, `creature`, `ambient`, `axolotls`, `underground_w
 * ![boss bar](assets/media/boss-bar.png)
 * Under load it changes color and fills up: ![boss bar under load](assets/media/boss-bar-lag.png)
 
-Configure display modules and themes in `plugins/TabTPS/display-configs/` and `plugins/TabTPS/themes/` (`config/tabtps/` on Forge and Fabric).
+Configure display modules and themes in `plugins/TabTPS/display-configs/` and `plugins/TabTPS/themes/` (`config/tabtps/` on Forge, NeoForge, Fabric and Sponge).
 
 ### Optional settings
 
@@ -175,7 +197,7 @@ lag-alerts {
 ![lag alert in chat](assets/media/lag-alert.png)
 
 #### Own messages and prefix
-You can override the messages listed in `messages/messages.properties`. On the first start TabTPS writes `messages/messages.properties` (in `plugins/TabTPS/`, `config/tabtps/` on Forge and Fabric) with all messages commented out. Remove the `#` in front of a line and change its text; for other languages copy the file to e.g. `messages_de_DE.properties`. `/tabtps reload` loads the changes. The prefix in front of chat messages is `prefix` in `main.conf`, in MiniMessage format.
+You can override the messages listed in `messages/messages.properties`. On the first start TabTPS writes `messages/messages.properties` (in `plugins/TabTPS/`, `config/tabtps/` on Forge, NeoForge, Fabric and Sponge) with all messages commented out. Remove the `#` in front of a line and change its text; for other languages copy the file to e.g. `messages_de_DE.properties`. `/tabtps reload` loads the changes. The prefix in front of chat messages is `prefix` in `main.conf`, in MiniMessage format.
 
 New installations use green (`#4ADE80`) and teal (`#14B8A6`) for the prefix and command accents. Updates keep your saved colors. To use the new defaults, remove `prefix` and the two entries `primary` and `alternate-highlight` inside `help-colors` from `main.conf`, then run `/tabtps reload`. Performance colors are set separately in `themes/`.
 
@@ -232,6 +254,7 @@ If [Text Placeholder API](https://modrinth.com/mod/placeholder-api) is installed
 * Command: ``/tickinfo`` or ``/mspt`` (on Paper-based servers ``/mspt`` is Paper's own command)
 * On Folia and Canvas: region TPS overview (Lowest/Median/Highest). Without regions: the standard tick time breakdown
 * Permission required: ``tabtps.tps``
+* `/tickinfo spikes` shows how many recent ticks took longer than the current tick budget, plus P95, P99 and the longest tick in milliseconds. At 20 TPS the budget is 50 ms. P95 means 95% of the recorded ticks finished within that time. The command uses the latest 100 tick durations where the server exposes them. It is hidden on Folia and Canvas because their regional averages cannot tell you how long individual ticks took.
 * ![tps command](assets/media/tickinfo.png)
 
 #### Memory command
@@ -289,11 +312,11 @@ The built JAR will be at `folia/build/libs/tabtps-enhanced-*.jar`.
 
 Build the Forge mods with `./gradlew :tabtps-forge-26-1-26-3:build :tabtps-forge-26-4:build :tabtps-forge-1-20-1:build`. The output is in `forge/<range>/build/libs/tabtps-forge-mc<range>-*.jar`. The 1.20.1 jar uses Forge's runtime (SRG) names. The `-mojmap` jar next to it is only for Forge's development client.
 
-Build the Fabric mods with `./gradlew :tabtps-fabric-26-1-26-3:build :tabtps-fabric-26-4:build`. The output is in `fabric/<range>/build/libs/tabtps-fabric-mc<range>-*.jar`. Fabric Loom needs Gradle to run on Java 25, as configured in `gradle/gradle-daemon-jvm.properties`.
+Run `./gradlew build --no-parallel --max-workers=2` with JDK 25 for all targets. The ready-to-install jars are collected in `build/libs/`. A single target can be built with e.g. `./gradlew :tabtps-fabric-1-21-4:build`, `:tabtps-neoforge-26-4:build` or `:tabtps-sponge-26-4-1:build`. Fabric 1.x uses Loom's remapped output. Files prefixed with `dev-` are for development only.
 
 Minecraft 26.4 and 26.4.1 require serializable arguments, suggestions and permissions. The 26.4 adapters in `mod/src/26.4/` use Minecraft's argument factories and `SuggestionProviders.serverOnly`. Fabric also supplies a permission predicate. Forge cannot express a per-player Forge permission in the command tree. TabTPS checks the original permission with the actual sender before execution and when providing suggestions. Earlier versions register the original cloud command nodes.
 
-The 26.x mods share their Minecraft code in `mod/`. Each loader has one build script. The `26.1-26.3` projects compile against 26.1.2. The `26.4` projects compile against 26.4 and also cover 26.4.1. The supported versions for both loaders and publishing platforms are defined in [ext.kt](gradle/build-logic/src/main/kotlin/ext.kt).
+The Minecraft adapters share their code in `mod/`. Legacy Fabric, NeoForge and Sponge use `mod/build.gradle.kts`. The `26.1-26.3` projects compile against 26.1.2. The `26.4` projects compile against 26.4 and also cover 26.4.1. The supported versions for mod loaders and publishing platforms are defined in [ext.kt](gradle/build-logic/src/main/kotlin/ext.kt).
 
 The Velocity plugin builds with `./gradlew :tabtps-velocity:build` into `velocity/build/libs/tabtps-velocity-*.jar`. It does not depend on the other modules; the backend plugin and the proxy only share the `tabtps:stats` plugin message format: a protocol byte (1), TPS and MSPT as doubles, online and maximum players as ints, the number of regions as int and the lowest region TPS as double (both -1 without regions), the uptime in seconds as long and the server software as a UTF string.
 
@@ -303,8 +326,7 @@ MiniPlaceholders works with the server's own Adventure classes, while the plugin
 
 ### Notes on the build
 
-The plugin compiles against the **oldest** supported API, `folia-api` 1.20.1, and targets Java 17,
-so one jar runs on supported servers from 1.20 to 26.4.1. Newer Folia internals are only reached through
+The plugin compiles against `folia-api` 1.20.1 and targets Java 8 for older Paper servers. Newer Folia internals are only reached through
 reflection, and the reflection goes through names that are the same on every version: Bukkit worlds,
 `CraftWorld#getHandle` and Folia's own `io.papermc.paper.threadedregions` classes. That matters
 because Folia up to 1.20.4 runs with obfuscated Spigot names, and the CraftBukkit package carries a
@@ -324,15 +346,19 @@ because `Player` there extends Adventure 5 types such as `ObjectContentsLike`. R
 `testservers/test.sh` starts real servers with the built jar, runs the TabTPS console commands and prints one result line per server. It downloads each server from `testservers/servers.txt` (Spigot through BuildTools), keeps only the log in `testservers/logs/` and deletes the server afterwards.
 
 ```bash
-testservers/test.sh paper-26.4.1 forge-26.4.1 fabric-26.4.1
+PLAYER_TEST=1 testservers/test.sh paper-26.4.1 forge-26.4.1 fabric-26.4.1 neoforge-26.4.1 sponge-26.4.1
 testservers/test.sh all
 ```
 
 For a default test run, `check-output.sh` checks the console responses for tick stats before and after reload, memory and ping. This includes a missing player and the console calling `ping` without a name. Velocity must respond to both `networktps` and `ntps`. A missing reply fails the test even if the server exits normally. Custom `PRESEED` configurations and `NO_JAR=1` skip those default message checks.
 
-`fabric-*` entries use the official Fabric launcher and verify the Fabric API download with SHA-512. `forge-*` entries install the server with the Forge installer and put the mod into `mods/`. `testservers/forge-client` starts Forge's development client straight into a singleplayer world, for example `./gradlew -p testservers/forge-client runClient`, or with `-PforgeVersion=1.20.1-47.4.29 -PjavaVersion=17 -Pmappings=1.20.1` for 1.20.1. It loads whatever jar is in `testservers/forge-client/run/<forge version>/mods/` and expects a world called `tabtps-test` in `saves/`.
+`PLAYER_TEST=1` adds a local Python 3 player to clean Minecraft 26.4 and 26.4.1 tests. It checks access before and after the test console grants operator status, a missing player, the settings dialog and the tab list. The probe only connects to loopback. Custom preseeded servers and runs without TabTPS skip this check.
 
-Releases are made entirely on GitHub. Raise `version` in `gradle.properties`, add the notes as `release-notes/<version>.md`, push, then run the **Release** workflow (Actions → Release → Run workflow). It builds the plugin, the Forge and Fabric mods and the Velocity plugin, creates the tag and the GitHub release with those jars, and uploads the same jars with the same notes to Modrinth, to Hangar (plugin and Velocity plugin) and to CurseForge (Forge and Fabric mods). The repository secrets `MODRINTH_TOKEN`, `HANGAR_TOKEN` and `CURSEFORGE_TOKEN` hold the API keys, and `curseforgeProjectId` in `gradle.properties` the CurseForge project; Hangar and CurseForge are skipped while their key is missing. To bring an already released version to Hangar or CurseForge later, run the workflow with one of the "existing release" modes. Locally every upload only runs as a dry run.
+To test AFK expiry on Fabric 26.4 or 26.4.1, set `EXTRA_PLUGINS` to a direct download URL for a matching Unplugged AFK jar and run `PLAYER_TEST=afk testservers/test.sh fabric-26.4.1`. The test player enables the tab display, runs `/unplug 1` and reconnects after the timer expires. The test checks the restored display, the settings menu and the server log.
+
+`fabric-*` entries use the official Fabric launcher and verify the Fabric API download with SHA-512. `forge-*` and `neoforge-*` entries use their respective installers and put the mod into `mods/`. `testservers/forge-client` starts Forge's development client straight into a singleplayer world, for example `./gradlew -p testservers/forge-client runClient`, or with `-PforgeVersion=1.20.1-47.4.29 -PjavaVersion=17 -Pmappings=1.20.1` for 1.20.1. It loads whatever jar is in `testservers/forge-client/run/<forge version>/mods/` and expects a world called `tabtps-test` in `saves/`.
+
+Releases are made entirely on GitHub. Raise `version` in `gradle.properties`, add the notes as `release-notes/<version>.md`, push, then run the **Release** workflow (Actions → Release → Run workflow). It builds the Bukkit, Sponge and Velocity plugins and the Forge, NeoForge and Fabric mods, creates the tag and the GitHub release with those jars, and uploads the same jars with the same notes to Modrinth, to Hangar (plugin and Velocity plugin) and to CurseForge (Forge, NeoForge and Fabric mods). The repository secrets `MODRINTH_TOKEN`, `HANGAR_TOKEN` and `CURSEFORGE_TOKEN` hold the API keys, and `curseforgeProjectId` in `gradle.properties` the CurseForge project; Hangar and CurseForge are skipped while their key is missing. To bring an already released version to Hangar or CurseForge later, run the workflow with one of the "existing release" modes. Locally every upload only runs as a dry run.
 
 ## Credits
 
