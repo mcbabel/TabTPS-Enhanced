@@ -54,9 +54,7 @@ public final class SpigotTickTimeService implements TickTimeService {
       server = Bukkit.getServer().getClass().getMethod("getServer").invoke(Bukkit.getServer());
       tps = server.getClass().getField("recentTps");
       mspt = averageTickTimeNanos(server.getClass());
-      if (mspt == null) {
-        times = tickTimes(server);
-      }
+      times = tickTimes(server);
     } catch (final Throwable t) {
       LOGGER.warn("Failed to access server tick data, TPS/MSPT displays will show fallback values", t);
       server = null;
@@ -94,6 +92,17 @@ public final class SpigotTickTimeService implements TickTimeService {
   @Override
   public double targetTps() {
     return this.tickRate.targetTps();
+  }
+
+  @Override
+  public long @Nullable [] recentTickTimes() {
+    if (this.tickTimes != null && this.minecraftServer != null) {
+      try {
+        return ((long[]) this.tickTimes.get(this.minecraftServer)).clone();
+      } catch (final IllegalAccessException ignored) {
+      }
+    }
+    return null;
   }
 
   @Override

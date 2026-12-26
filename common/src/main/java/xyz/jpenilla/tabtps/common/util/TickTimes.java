@@ -36,7 +36,7 @@ public final class TickTimes {
   }
 
   public void add(final int index, final long time) {
-    this.times[index % this.times.length] = time;
+    this.times[Math.floorMod(index, this.times.length)] = time;
   }
 
   public long[] times() {

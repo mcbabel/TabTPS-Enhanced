@@ -70,7 +70,10 @@ public final class ModTickTimeService implements TickTimeService {
     if (this.tickStart == 0) {
       return;
     }
-    final long duration = System.nanoTime() - this.tickStart;
+    this.recordTick(System.nanoTime() - this.tickStart);
+  }
+
+  public void recordTick(final long duration) {
     this.tickCount++;
     this.tickTimes5s.add(this.tickCount, duration);
     this.tickTimes10s.add(this.tickCount, duration);
@@ -93,6 +96,11 @@ public final class ModTickTimeService implements TickTimeService {
       this.tps5m.add(currentTps, diff);
       this.tps15m.add(currentTps, diff);
     }
+  }
+
+  @Override
+  public long @NonNull [] recentTickTimes() {
+    return this.tickTimes5s.times();
   }
 
   @Override

@@ -26,6 +26,7 @@ package xyz.jpenilla.tabtps.folia.service;
 
 import org.bukkit.Bukkit;
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.checkerframework.checker.nullness.qual.Nullable;
 import xyz.jpenilla.tabtps.common.service.TickTimeService;
 
 public final class PaperTickTimeService implements TickTimeService {
@@ -34,6 +35,15 @@ public final class PaperTickTimeService implements TickTimeService {
   @Override
   public double targetTps() {
     return this.tickRate.targetTps();
+  }
+
+  @Override
+  public long @Nullable [] recentTickTimes() {
+    try {
+      return Bukkit.getTickTimes();
+    } catch (final NoSuchMethodError ignored) {
+      return null;
+    }
   }
 
   @Override

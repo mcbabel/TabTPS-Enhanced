@@ -35,6 +35,7 @@ import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import org.checkerframework.checker.nullness.qual.NonNull;
+import org.incendo.cloud.Command;
 import org.incendo.cloud.context.CommandContext;
 import xyz.jpenilla.tabtps.common.Messages;
 import xyz.jpenilla.tabtps.common.TabTPS;
@@ -45,10 +46,12 @@ import xyz.jpenilla.tabtps.common.config.Theme;
 import xyz.jpenilla.tabtps.common.module.MemoryModule;
 import xyz.jpenilla.tabtps.common.module.Module;
 import xyz.jpenilla.tabtps.common.module.ModuleRenderer;
+import xyz.jpenilla.tabtps.common.service.TickTimeService;
 import xyz.jpenilla.tabtps.common.util.Components;
 import xyz.jpenilla.tabtps.common.util.Constants;
 import xyz.jpenilla.tabtps.common.util.MemoryUtil;
 import xyz.jpenilla.tabtps.common.util.TPSUtil;
+import xyz.jpenilla.tabtps.common.util.TickSummary;
 
 import static net.kyori.adventure.text.Component.empty;
 import static net.kyori.adventure.text.Component.newline;
@@ -75,10 +78,31 @@ public final class TickInfoCommand extends TabTPSCommand {
 
   @Override
   public void register() {
-    this.commands.register(this.commands.withAliases("tickinfo", "mspt", "tps")
+    final Command.Builder<Commander> root = this.commands.withAliases("tickinfo", "mspt", "tps")
       .permission(Constants.PERMISSION_COMMAND_TICKINFO)
-      .commandDescription(richDescription(Messages.COMMAND_TICKINFO_DESCRIPTION.plain()))
-      .handler(this::executeTickInfo));
+      .commandDescription(richDescription(Messages.COMMAND_TICKINFO_DESCRIPTION.plain()));
+    this.commands.register(root.handler(this::executeTickInfo));
+    if (this.tabTPS.platform().tickTimeService().recentTickTimes() != null) {
+      this.commands.register(root.literal("spikes").handler(this::executeSpikes));
+    }
+  }
+
+  private void executeSpikes(final @NonNull CommandContext<Commander> ctx) {
+    final TickTimeService service = this.tabTPS.platform().tickTimeService();
+    final long[] times = service.recentTickTimes();
+    final TickSummary stats = new TickSummary(times == null ? new long[0] : times, service.targetTps());
+    if (stats.count() == 0) {
+      ctx.sender().sendMessage(Messages.COMMAND_TICKINFO_TEXT_WAITING.styled(GRAY));
+      return;
+    }
+    ctx.sender().sendMessage(Components.ofChildren(Constants.PREFIX, space(),
+      Messages.COMMAND_TICKINFO_TEXT_BUDGET.styled(GRAY, text(stats.overBudget(), WHITE),
+        text(stats.count(), WHITE), text(TPSUtil.formatDouble(stats.budgetMs()) + " ms", WHITE))));
+    ctx.sender().sendMessage(Components.ofChildren(
+      text("P95 ", GRAY), TPSUtil.coloredMspt(stats.percentileMs(95), Theme.DEFAULT.colorScheme()),
+      text(" ms   P99 ", GRAY), TPSUtil.coloredMspt(stats.percentileMs(99), Theme.DEFAULT.colorScheme()),
+      text(" ms   ", GRAY), Messages.LABEL_MAXIMUM.styled(GRAY), space(),
+      TPSUtil.coloredMspt(stats.percentileMs(100), Theme.DEFAULT.colorScheme()), text(" ms", GRAY)));
   }
 
   public static @NonNull TickInfoCommand defaultFormatter(final @NonNull TabTPS tabTPS, final @NonNull Commands commands) {

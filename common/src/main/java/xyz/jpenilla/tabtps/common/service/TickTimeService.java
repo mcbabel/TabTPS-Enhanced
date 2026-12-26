@@ -32,6 +32,10 @@ public interface TickTimeService {
 
   double averageMspt();
 
+  default long @Nullable [] recentTickTimes() {
+    return null;
+  }
+
   default double targetTps() {
     return DEFAULT_TARGET_TPS;
   }

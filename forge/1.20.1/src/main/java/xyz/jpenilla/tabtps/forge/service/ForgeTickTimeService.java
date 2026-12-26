@@ -96,6 +96,11 @@ public final class ForgeTickTimeService implements TickTimeService {
   }
 
   @Override
+  public long @NonNull [] recentTickTimes() {
+    return this.tickTimes5s.times();
+  }
+
+  @Override
   public double averageMspt() {
     final MinecraftServer current = this.server;
     return current == null ? 0 : current.getAverageTickTime();

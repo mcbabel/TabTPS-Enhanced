@@ -148,9 +148,9 @@ public final class TPSUtil {
       text(" - ", WHITE),
       TPSUtil.coloredMspt(TPSUtil.toMilliseconds(statistics.getAverage()), Theme.DEFAULT.colorScheme()),
       text(", ", WHITE),
-      TPSUtil.coloredMspt(TPSUtil.toMilliseconds(statistics.getMin()), Theme.DEFAULT.colorScheme()),
+      TPSUtil.coloredMspt(TPSUtil.toMilliseconds(statistics.getCount() == 0 ? 0 : statistics.getMin()), Theme.DEFAULT.colorScheme()),
       text(", ", WHITE),
-      TPSUtil.coloredMspt(TPSUtil.toMilliseconds(statistics.getMax()), Theme.DEFAULT.colorScheme())
+      TPSUtil.coloredMspt(TPSUtil.toMilliseconds(statistics.getCount() == 0 ? 0 : statistics.getMax()), Theme.DEFAULT.colorScheme())
     );
   }
 
