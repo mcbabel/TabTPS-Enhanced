@@ -5,6 +5,9 @@ dependencyResolutionManagement {
     mavenCentral {
       mavenContent { releasesOnly() }
     }
+    maven("https://maven.fabricmc.net/") {
+      content { includeGroup("net.fabricmc") }
+    }
     maven("https://repo.jpenilla.xyz/snapshots/") {
       mavenContent {
         snapshotsOnly()
@@ -49,6 +52,7 @@ rootProject.name = "TabTPS"
 
 listOf(
   "common",
+  "fabric",
   "folia",
   "velocity",
 ).forEach { module ->
@@ -60,12 +64,10 @@ include("tabtps-forge-1-20-1")
 project(":tabtps-forge-1-20-1").projectDir = file("forge/1.20.1")
 
 listOf("26.1-26.3", "26.4").forEach { range ->
-  for (loader in listOf("forge", "fabric")) {
-    val name = "tabtps-$loader-${range.replace('.', '-')}"
-    include(name)
-    project(":$name").projectDir = file("$loader/$range")
-    project(":$name").buildFileName = if (loader == "forge") "../26/build.gradle.kts" else "../build.gradle.kts"
-  }
+  val name = "tabtps-forge-${range.replace('.', '-')}"
+  include(name)
+  project(":$name").projectDir = file("forge/$range")
+  project(":$name").buildFileName = "../26/build.gradle.kts"
 }
 
 fun minecraftModule(loader: String, version: String) {
@@ -75,6 +77,6 @@ fun minecraftModule(loader: String, version: String) {
   project(":$name").buildFileName = "../../mod/build.gradle.kts"
 }
 
-listOf("1.20.1", "1.21.1", "1.21.4", "1.21.8", "1.21.10", "1.21.11").forEach { minecraftModule("fabric", it) }
+listOf("1.20.1", "1.21.1", "1.21.4", "1.21.8", "1.21.10", "1.21.11", "26.1-26.3", "26.4").forEach { minecraftModule("fabric", it) }
 listOf("1.21.1", "1.21.11", "26.1-26.3", "26.4").forEach { minecraftModule("neoforge", it) }
 minecraftModule("sponge", "26.4.1")

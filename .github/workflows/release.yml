@@ -107,15 +107,13 @@ jobs:
         run: |
           jars=(
             "build/libs/tabtps-enhanced-$VERSION.jar"
+            "build/libs/tabtps-fabric-$VERSION.jar"
             "build/libs/tabtps-velocity-$VERSION.jar"
             "build/libs/tabtps-sponge-mc26.4.1-$VERSION.jar"
             "build/libs/tabtps-forge-mc1.20.1-$VERSION.jar"
           )
-          for loader in fabric forge neoforge; do
+          for loader in forge neoforge; do
             jars+=("build/libs/tabtps-$loader-mc26.1-26.3-$VERSION.jar" "build/libs/tabtps-$loader-mc26.4-26.4.1-$VERSION.jar")
-          done
-          for mc in 1.20.1 1.21.1 1.21.4 1.21.8 1.21.10 1.21.11; do
-            jars+=("build/libs/tabtps-fabric-mc$mc-$VERSION.jar")
           done
           for mc in 1.21.1 1.21.11; do
             jars+=("build/libs/tabtps-neoforge-mc$mc-$VERSION.jar")

@@ -1,10 +1,12 @@
+import me.modmuss50.mpp.ModPublishExtension
 import me.modmuss50.mpp.ReleaseType
 import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.task.RemapJarTask
 
 plugins {
-  id("tabtps.platform.shadow")
+  id("tabtps.base")
+  id("com.gradleup.shadow")
 }
 
 val target = modTarget
@@ -12,6 +14,7 @@ val mc = target.compileVersion
 val loader = projectDir.parentFile.name
 val fabric = loader == "fabric"
 val neo = loader == "neoforge"
+if (!fabric) pluginManager.apply("tabtps.platform.shadow")
 val javaLevel = when {
   mc == "1.20.1" -> 17
   mc.startsWith("1.") -> 21
@@ -50,6 +53,8 @@ val fabricApi = mapOf(
   "1.21.8" to "0.136.1+1.21.8",
   "1.21.10" to "0.138.4+1.21.10",
   "1.21.11" to "0.141.7+1.21.11",
+  "26.1.2" to "0.155.5+26.1.2",
+  "26.4" to libs.versions.fabricApi.get(),
 )
 val placeholders = mapOf(
   "1.20.1" to "2.1.4+1.20.1",
@@ -58,6 +63,8 @@ val placeholders = mapOf(
   "1.21.8" to "2.7.2+1.21.8",
   "1.21.10" to "2.8.2+1.21.10",
   "1.21.11" to "2.8.2+1.21.10",
+  "26.1.2" to "3.0.0+26.1",
+  "26.4" to "3.3.0+26.4",
 )
 val neoDeps = mapOf(
   "1.21.1" to ("21.1.268" to "4.0.45"),
@@ -69,9 +76,12 @@ dependencies {
   add("minecraft", "com.mojang:minecraft:$mc")
   if (javaLevel < 25) add("mappings", loom.officialMojangMappings())
   if (fabric) {
-    add("modImplementation", libs.fabricLoader)
-    add("modImplementation", "net.fabricmc.fabric-api:fabric-api:${fabricApi.getValue(mc)}")
-    add("modCompileOnly", "eu.pb4:placeholder-api:${placeholders.getValue(mc)}") { isTransitive = false }
+    val implementation = if (javaLevel < 25) "modImplementation" else "implementation"
+    add(implementation, libs.fabricLoader)
+    add(implementation, "net.fabricmc.fabric-api:fabric-api:${fabricApi.getValue(mc)}")
+    add(if (javaLevel < 25) "modCompileOnly" else "compileOnly", "eu.pb4:placeholder-api:${placeholders.getValue(mc)}") {
+      isTransitive = false
+    }
   } else if (neo) {
     val (version, fml) = neoDeps.getValue(mc)
     compileOnly("net.neoforged:neoforge:$version:universal@jar") { isTransitive = false }
@@ -92,7 +102,7 @@ val oldNames = mc in setOf("1.20.1", "1.21.1", "1.21.4")
 val dialogs = if (oldNames) "chest-only" else "dialogs"
 val sources = buildList {
   addAll(listOf("mod/src/main", "mod/src/$commands", "mod/src/$dialogs"))
-  add(if (fabric) "fabric/src/classic" else "$loader/src/main")
+  add(if (fabric && javaLevel < 25) "fabric/src/classic" else "$loader/src/main")
   if (neo) add("neoforge/src/$commands")
 }.map { rootProject.file("$it/java") }
 
@@ -145,15 +155,23 @@ val mappedSources = tasks.register<Sync>("prepareClassicSources") {
 
 sourceSets.main {
   java.setSrcDirs(if (javaLevel < 25) listOf(mappedSources) else sources)
-  resources.setSrcDirs(listOf(rootProject.file("$loader/src/main/resources")))
+  if (!fabric) resources.setSrcDirs(listOf(rootProject.file("$loader/src/main/resources")))
 }
 
 val output = "tabtps-$loader-mc${target.label}-${project.version}.jar"
 tasks {
   jar { archiveClassifier.set("unshaded") }
   shadowJar {
+    if (fabric) {
+      configurations = emptyList()
+      archiveFileName.set("adapter-$output")
+      for (part in listOf("mod", "fabric")) {
+        relocate("xyz.jpenilla.tabtps.$part", "${target.fabricPackage}.$part")
+      }
+      return@shadowJar
+    }
     configurations = listOf(shade)
-    archiveFileName.set(if (fabric) "dev-$output" else output)
+    archiveFileName.set(output)
     dependencies {
       listOf("com.google.code.gson", "com.google.guava", "com.google.errorprone", "com.mojang", "org.slf4j").forEach { exclude(dependency("$it:.*")) }
     }
@@ -163,57 +181,56 @@ tasks {
     }
   }
   processResources {
+    if (fabric) return@processResources
     val replacements = mapOf("version" to project.version.toString(), "description" to project.description,
-      "minecraftRange" to mc, "javaVersion" to javaLevel, "iconProperty" to if (javaLevel == 25) "iconFile" else "logoFile",
-      "upper" to target.upperBound, "mc" to (if (target.versions.size == 1) "[$mc]" else "[${target.versions.first()},${target.upperBound})"))
+      "minecraftRange" to mc, "iconProperty" to if (javaLevel == 25) "iconFile" else "logoFile",
+      "mc" to (if (target.versions.size == 1) "[$mc]" else "[${target.versions.first()},${target.upperBound})"))
     inputs.properties(replacements)
-    filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "META-INF/sponge_plugins.json")) { expand(replacements) }
+    filesMatching(listOf("META-INF/neoforge.mods.toml", "META-INF/sponge_plugins.json")) { expand(replacements) }
     from(rootProject.file("assets/logo-128.png")) {
-      if (fabric) into("assets/tabtps")
-      rename { if (fabric) "icon.png" else "tabtps.png" }
+      rename { "tabtps.png" }
     }
   }
 }
 
-tabTPSPlatform {
-  if (fabric) {
-    val remapped = tasks.named<RemapJarTask>("remapJar") {
+if (fabric) {
+  val adapter = if (javaLevel < 25) {
+    tasks.named<RemapJarTask>("remapJar") {
       inputFile.set(tasks.shadowJar.flatMap { it.archiveFile })
-      archiveFileName.set(output)
-    }
-    productionJar.set(remapped.flatMap { it.archiveFile })
+      archiveFileName.set("remapped-$output")
+    }.flatMap { it.archiveFile }
   } else {
-    tasks.withType<RemapJarTask>().configureEach { enabled = false }
-    productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
+    tasks.shadowJar.flatMap { it.archiveFile }
   }
-}
-val label = when(loader) { "neoforge" -> "NeoForge"; "fabric" -> "Fabric"; else -> "Sponge" }
-publishMods.displayName.set("TabTPS Enhanced ${project.version} ($label ${target.label})")
-publishMods.version.set("${project.version}+$loader-${target.label}")
-publishMods.modrinth {
-  environment = ModrinthEnvironment.SERVER_ONLY
-  minecraftVersions.addAll(target.versions)
-  modLoaders.add(loader)
-  if (fabric) {
-    requires("fabric-api")
-    optional("placeholder-api")
+  configurations.create("fabricAdapter") {
+    isCanBeResolved = false
+    outgoing.artifact(adapter)
   }
-}
-if (fabric || neo) providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNull?.let { projectIdValue ->
-  publishMods.curseforge {
-    projectId.set(projectIdValue)
-    accessToken.set(providers.environmentVariable("CURSEFORGE_TOKEN"))
-    type.set(ReleaseType.STABLE)
-    file.set(tabTPSPlatform.productionJar)
-    changelog.set(releaseNotes)
+} else {
+  tasks.withType<RemapJarTask>().configureEach { enabled = false }
+  val production = extensions.getByType<TabTPSPlatformExtension>().productionJar
+  production.set(tasks.shadowJar.flatMap { it.archiveFile })
+  val label = if (neo) "NeoForge" else "Sponge"
+  val publishMods = extensions.getByType<ModPublishExtension>()
+  publishMods.displayName.set("TabTPS Enhanced ${project.version} ($label ${target.label})")
+  publishMods.version.set("${project.version}+$loader-${target.label}")
+  publishMods.modrinth {
+    environment = ModrinthEnvironment.SERVER_ONLY
     minecraftVersions.addAll(target.versions)
     modLoaders.add(loader)
-    javaVersions.add(JavaVersion.toVersion(javaLevel))
-    clientRequired.set(false)
-    serverRequired.set(true)
-    if (fabric) {
-      requires("fabric-api")
-      optional("text-placeholder-api")
+  }
+  if (neo) providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNull?.let { projectIdValue ->
+    publishMods.curseforge {
+      projectId.set(projectIdValue)
+      accessToken.set(providers.environmentVariable("CURSEFORGE_TOKEN"))
+      type.set(ReleaseType.STABLE)
+      file.set(production)
+      changelog.set(releaseNotes)
+      minecraftVersions.addAll(target.versions)
+      modLoaders.add(loader)
+      javaVersions.add(JavaVersion.toVersion(javaLevel))
+      clientRequired.set(false)
+      serverRequired.set(true)
     }
   }
 }

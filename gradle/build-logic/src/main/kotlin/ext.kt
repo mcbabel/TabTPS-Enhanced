@@ -7,6 +7,7 @@ val Project.releaseNotes: Provider<String>
   get() = providers.environmentVariable("RELEASE_NOTES")
 
 data class ModTarget(val compileVersion: String, val versions: List<String>, val upperBound: String) {
+  val fabricPackage = "xyz.jpenilla.tabtps.mc" + compileVersion.replace('.', '_')
   val label = listOf(versions.first(), versions.last()).distinct().joinToString("-")
 }
 

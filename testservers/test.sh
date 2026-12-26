@@ -78,7 +78,10 @@ run() {
   if [[ $name == sponge-* ]]; then
     jar=$(newest_jar "../sponge/${name#sponge-}/build/libs/tabtps-sponge-mc${name#sponge-}-*.jar")
     folder=mods
-  elif [[ $name == forge-* || $name == fabric-* || $name == neoforge-* ]]; then
+  elif [[ $name == fabric-* ]]; then
+    jar=$(newest_jar "../fabric/build/libs/tabtps-fabric-*.jar")
+    folder=mods
+  elif [[ $name == forge-* || $name == neoforge-* ]]; then
     local loader=${name%%-*} mc=${name#*-}
     local range=$mc
     case $mc in

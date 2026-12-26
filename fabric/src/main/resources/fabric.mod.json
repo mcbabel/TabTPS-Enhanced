@@ -14,13 +14,16 @@
   "icon": "assets/tabtps/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["xyz.jpenilla.tabtps.fabric.TabTPSFabric"]
+    "main": ["xyz.jpenilla.tabtps.fabric.FabricBootstrap"]
+  },
+  "custom": {
+    "tabtps:adapters": ${entrypoints}
   },
   "depends": {
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",
-    "minecraft": "${minecraftRange}",
-    "java": ">=${javaVersion}"
+    "minecraft": ${minecraftVersions},
+    "java": ">=17"
   },
   "suggests": {
     "placeholder-api": "*"

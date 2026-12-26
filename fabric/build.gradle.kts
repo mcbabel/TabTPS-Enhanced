@@ -1,55 +1,35 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
 import me.modmuss50.mpp.ReleaseType
 import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment
 
 plugins {
   id("tabtps.platform.shadow")
-  id("net.fabricmc.fabric-loom")
 }
 
-val mc = modTarget
-val minecraftVersion = mc.compileVersion
-val fabricApiVersion = mapOf(
-  "26.1.2" to "0.155.5+26.1.2",
-  "26.4" to libs.versions.fabricApi.get(),
-).getValue(minecraftVersion)
-val placeholderApiVersion = mapOf(
-  "26.1.2" to "3.0.0+26.1",
-  "26.4" to "3.3.0+26.4",
-).getValue(minecraftVersion)
-
-repositories {
-  mavenCentral()
-  maven("https://maven.fabricmc.net/")
-  maven("https://maven.nucleoid.xyz/") {
-    mavenContent { includeGroup("eu.pb4") }
-  }
-  maven("https://repo.jpenilla.xyz/snapshots/") {
-    mavenContent {
-      snapshotsOnly()
-      includeGroup("xyz.jpenilla")
-      includeGroup("org.incendo")
+val targets = rootProject.subprojects.filter { it.name.startsWith("tabtps-fabric-") }
+val entrypoints = buildMap {
+  for (adapter in targets) {
+    val target = adapter.modTarget
+    for (mc in target.versions) {
+      check(put(mc, "${target.fabricPackage}.fabric.TabTPSFabric") == null) { "Duplicate Fabric target $mc" }
     }
   }
-  maven("https://central.sonatype.com/repository/maven-snapshots/") {
-    mavenContent { snapshotsOnly() }
-  }
-  maven("https://repo.papermc.io/repository/maven-public/")
-  maven("https://repo.spongepowered.org/repository/maven-public/")
 }
 
-indra {
-  javaVersions {
-    target(25)
-    minimumToolchain(25)
-  }
+indra.javaVersions {
+  target(17)
+  minimumToolchain(25)
 }
 
-val commandSources = if (minecraftVersion == "26.4") "26.4" else "legacy"
 sourceSets.main {
-  java.setSrcDirs(listOf(rootProject.file("mod/src/main/java"), rootProject.file("mod/src/dialogs/java"), rootProject.file("mod/src/$commandSources/java"), rootProject.file("fabric/src/main/java")))
-  resources.setSrcDirs(listOf(rootProject.file("fabric/src/main/resources")))
+  java.setSrcDirs(listOf("src/launcher/java"))
 }
 
+val adapters = configurations.create("adapters") {
+  isCanBeConsumed = false
+}
 val shade: Configuration = configurations.create("shade")
 
 configurations.implementation {
@@ -57,10 +37,10 @@ configurations.implementation {
 }
 
 dependencies {
-  minecraft("com.mojang:minecraft:$minecraftVersion")
-  implementation(libs.fabricLoader)
-  implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
-  compileOnly("eu.pb4:placeholder-api:$placeholderApiVersion")
+  compileOnly(libs.fabricLoader)
+  for (adapter in targets) {
+    adapters(project(path = adapter.path, configuration = "fabricAdapter"))
+  }
   shade(projects.tabtpsCommon)
   shade(libs.cloudBrigadier)
   shade(libs.adventureTextSerializerGson)
@@ -72,7 +52,7 @@ tasks {
   }
 
   shadowJar {
-    configurations = listOf(shade)
+    configurations = listOf(shade, adapters)
     dependencies {
       exclude(dependency("com.google.code.gson:.*"))
       exclude(dependency("com.google.guava:.*"))
@@ -80,7 +60,7 @@ tasks {
       exclude(dependency("com.mojang:.*"))
       exclude(dependency("org.slf4j:.*"))
     }
-    archiveFileName.set("tabtps-fabric-mc${mc.label}-${project.version}.jar")
+    archiveFileName.set("tabtps-fabric-${project.version}.jar")
     exclude("module-info.class", "META-INF/versions/*/module-info.class")
     sequenceOf(
       "org.incendo.cloud",
@@ -98,8 +78,8 @@ tasks {
     val replacements = mapOf(
       "version" to version.toString(),
       "description" to project.description,
-      "javaVersion" to 25,
-      "minecraftRange" to ">=${mc.versions.first()} <${mc.upperBound}",
+      "minecraftVersions" to JsonOutput.toJson(entrypoints.keys),
+      "entrypoints" to JsonOutput.toJson(entrypoints),
     )
     inputs.properties(replacements)
     filesMatching("fabric.mod.json") {
@@ -116,12 +96,32 @@ tabTPSPlatform {
   productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }
 
-publishMods.displayName.set("TabTPS Enhanced ${project.version} (Fabric ${mc.label})")
-publishMods.version.set("${project.version}+fabric-${mc.label}")
+val verifyFabricJar by tasks.registering {
+  val archive = tasks.shadowJar.flatMap { it.archiveFile }
+  inputs.file(archive)
+  inputs.property("entrypoints", entrypoints)
+  doLast {
+    ZipFile(archive.get().asFile).use { jar ->
+      val metadata = jar.getInputStream(jar.getEntry("fabric.mod.json")).use { JsonSlurper().parse(it) as Map<*, *> }
+      val versions = (metadata["depends"] as Map<*, *>)["minecraft"] as List<*>
+      val adaptersByVersion = (metadata["custom"] as Map<*, *>)["tabtps:adapters"]
+      check(versions.isNotEmpty() && versions.toSet() == entrypoints.keys && adaptersByVersion == entrypoints)
+      val main = ((metadata["entrypoints"] as Map<*, *>)["main"] as List<*>).single() as String
+      for (name in entrypoints.values.toSet() + main) {
+        check(jar.getEntry(name.replace('.', '/') + ".class") != null) { "Missing Fabric entrypoint: $name" }
+      }
+    }
+  }
+}
+
+tasks.check { dependsOn(verifyFabricJar) }
+
+publishMods.displayName.set("TabTPS Enhanced ${project.version} (Fabric)")
+publishMods.version.set("${project.version}+fabric")
 
 publishMods.modrinth {
   environment = ModrinthEnvironment.SERVER_ONLY
-  minecraftVersions.addAll(mc.versions)
+  minecraftVersions.addAll(entrypoints.keys)
   modLoaders.add("fabric")
   requires("fabric-api")
   optional("placeholder-api")
@@ -134,9 +134,9 @@ providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNul
     type.set(ReleaseType.STABLE)
     file.set(tabTPSPlatform.productionJar)
     changelog.set(releaseNotes)
-    minecraftVersions.addAll(mc.versions)
+    minecraftVersions.addAll(entrypoints.keys)
     modLoaders.add("fabric")
-    javaVersions.add(JavaVersion.VERSION_25)
+    javaVersions.addAll(JavaVersion.VERSION_17, JavaVersion.VERSION_21, JavaVersion.VERSION_25)
     clientRequired.set(false)
     serverRequired.set(true)
     requires("fabric-api")

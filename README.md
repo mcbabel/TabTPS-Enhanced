@@ -69,11 +69,15 @@ Use `tabtps-sponge-mc26.4.1-*.jar` in `mods/` on SpongeVanilla 26.4.1 (API 22, J
 
 ### Fabric mod
 
-Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version alongside the mod. Use the `mc26.1-26.3` Fabric jar for Minecraft 26.1 through 26.3 and `mc26.4-26.4.1` for 26.4 or 26.4.1. For older releases, use the file matching your exact Minecraft version. These server tests used Fabric Loader 0.20.1.
+For **TabTPS 1.6.0 and earlier**, download the Fabric jar marked with your Minecraft version or version range.
+
+**Builds after 1.6.0** use a single `tabtps-fabric-<version>.jar` for all Minecraft versions listed below. Remove the old TabTPS jar from `mods/` when updating. Keep your settings in `config/tabtps/`.
+
+Both formats require [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. These tests used Fabric Loader 0.20.1.
 
 | Minecraft | Fabric API tested | Java | Tested on |
 |---|---|---|---|
-| 26.4.1 | 0.170.0, 0.170.1 | 25 | dedicated server, singleplayer on 0.170.0 |
+| 26.4.1 | 0.170.0, 0.170.1 | 25 | dedicated server, singleplayer |
 | 26.4 | 0.169.4+26.4 | 25 | dedicated server |
 | 26.3 | 0.169.4+26.3 | 25 | dedicated server |
 | 26.2 | 0.161.2+26.2 | 25 | dedicated server |
@@ -312,11 +316,11 @@ The built JAR will be at `folia/build/libs/tabtps-enhanced-*.jar`.
 
 Build the Forge mods with `./gradlew :tabtps-forge-26-1-26-3:build :tabtps-forge-26-4:build :tabtps-forge-1-20-1:build`. The output is in `forge/<range>/build/libs/tabtps-forge-mc<range>-*.jar`. The 1.20.1 jar uses Forge's runtime (SRG) names. The `-mojmap` jar next to it is only for Forge's development client.
 
-Run `./gradlew build --no-parallel --max-workers=2` with JDK 25 for all targets. The ready-to-install jars are collected in `build/libs/`. A single target can be built with e.g. `./gradlew :tabtps-fabric-1-21-4:build`, `:tabtps-neoforge-26-4:build` or `:tabtps-sponge-26-4-1:build`. Fabric 1.x uses Loom's remapped output. Files prefixed with `dev-` are for development only.
+Run `./gradlew build --no-parallel --max-workers=2` with JDK 25 for all targets. The ready-to-install jars are collected in `build/libs/`. Build just the universal Fabric jar with `./gradlew :tabtps-fabric:build`. For one NeoForge or Sponge target, use e.g. `./gradlew :tabtps-neoforge-26-4:build` or `./gradlew :tabtps-sponge-26-4-1:build`.
 
 Minecraft 26.4 and 26.4.1 require serializable arguments, suggestions and permissions. The 26.4 adapters in `mod/src/26.4/` use Minecraft's argument factories and `SuggestionProviders.serverOnly`. Fabric also supplies a permission predicate. Forge cannot express a per-player Forge permission in the command tree. TabTPS checks the original permission with the actual sender before execution and when providing suggestions. Earlier versions register the original cloud command nodes.
 
-The Minecraft adapters share their code in `mod/`. Legacy Fabric, NeoForge and Sponge use `mod/build.gradle.kts`. The `26.1-26.3` projects compile against 26.1.2. The `26.4` projects compile against 26.4 and also cover 26.4.1. The supported versions for mod loaders and publishing platforms are defined in [ext.kt](gradle/build-logic/src/main/kotlin/ext.kt).
+The Minecraft adapters share their code in `mod/`. Each Fabric adapter is compiled for its own Minecraft target, remapped for 1.x and packaged in a separate Java package. The Fabric entrypoint loads only the matching adapter. The supported versions in `fabric.mod.json`, Modrinth and CurseForge come from the same [target definitions](gradle/build-logic/src/main/kotlin/ext.kt). Only the combined Fabric jar is published.
 
 The Velocity plugin builds with `./gradlew :tabtps-velocity:build` into `velocity/build/libs/tabtps-velocity-*.jar`. It does not depend on the other modules; the backend plugin and the proxy only share the `tabtps:stats` plugin message format: a protocol byte (1), TPS and MSPT as doubles, online and maximum players as ints, the number of regions as int and the lowest region TPS as double (both -1 without regions), the uptime in seconds as long and the server software as a UTF string.
 
