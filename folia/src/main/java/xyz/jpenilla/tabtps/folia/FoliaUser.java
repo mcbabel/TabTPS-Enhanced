@@ -75,7 +75,16 @@ public final class FoliaUser extends AbstractUser<Player> {
 
   @Override
   public int ping() {
-    return this.base().getPing();
+    try {
+      return this.base().getPing();
+    } catch (final NoSuchMethodError legacy) {
+      try {
+        final Object handle = this.base().getClass().getMethod("getHandle").invoke(this.base());
+        return handle.getClass().getField("ping").getInt(handle);
+      } catch (final ReflectiveOperationException ignored) {
+        return 0;
+      }
+    }
   }
 
   @Override

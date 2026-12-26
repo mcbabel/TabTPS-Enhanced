@@ -66,7 +66,7 @@ public final class FoliaPingCommand extends PingCommand {
         }
       }
       if (this.canUseSelectors(this.plugin.commandSender(ctx.sender()))) {
-        names.addAll(List.of("@a", "@p", "@r", "@s"));
+        names.addAll(java.util.Arrays.asList("@a", "@p", "@r", "@s"));
       }
       return names;
     });
@@ -89,8 +89,8 @@ public final class FoliaPingCommand extends PingCommand {
       if (this.canUseSelectors(sender)) {
         try {
           for (final Entity entity : this.selectPlayers(sender, name)) {
-            if (entity instanceof Player player) {
-              players.add(this.plugin.userService().user(player));
+            if (entity instanceof Player) {
+              players.add(this.plugin.userService().user((Player) entity));
             }
           }
         } catch (final IllegalArgumentException ignored) {
@@ -108,6 +108,8 @@ public final class FoliaPingCommand extends PingCommand {
   private List<? extends Entity> selectPlayers(final CommandSender sender, final String input) {
     try {
       return Bukkit.selectEntities(sender, input);
+    } catch (final NoSuchMethodError unavailable) {
+      return input.equals("@a") ? new ArrayList<>(Bukkit.getOnlinePlayers()) : java.util.Collections.emptyList();
     } catch (final NoSuchElementException missingParseContext) {
       try {
         final StringReader reader = new StringReader(input);
@@ -115,7 +117,7 @@ public final class FoliaPingCommand extends PingCommand {
           .getConstructor(StringReader.class, boolean.class).newInstance(reader, true);
         final Object selector = parser.getClass().getMethod("parse").invoke(parser);
         if (reader.canRead()) {
-          return List.of();
+          return java.util.Collections.emptyList();
         }
         final Object source = Class.forName("org.bukkit.craftbukkit.command.VanillaCommandWrapper")
           .getMethod("getListener", CommandSender.class).invoke(null, sender);
@@ -130,7 +132,7 @@ public final class FoliaPingCommand extends PingCommand {
         if (!(e instanceof InvocationTargetException && e.getCause() instanceof CommandSyntaxException)) {
           this.plugin.logger().warn("Failed to resolve player selector on Spigot", e);
         }
-        return List.of();
+        return java.util.Collections.emptyList();
       }
     }
   }

@@ -7,10 +7,12 @@ plugins {
 
 indra {
   javaVersions {
-    target(17)
+    target(8)
     minimumToolchain(25)
   }
 }
+
+java.disableAutoTargetJvm()
 
 dependencies {
   implementation(projects.tabtpsCommon)
@@ -77,47 +79,23 @@ tabTPSPlatform {
   productionJar.set(tasks.shadowJar.flatMap { it.archiveFile })
 }
 
+val paperVersions = listOf(
+  "1.8.8", "1.12.2", "1.16.5", "1.18.2", "1.19.4",
+  "1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5", "1.20.6",
+  "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
+  "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"
+)
+
 publishMods.modrinth {
   environment = ModrinthEnvironment.SERVER_ONLY
-  minecraftVersions.addAll(
-    "1.20",
-    "1.20.1",
-    "1.20.2",
-    "1.20.3",
-    "1.20.4",
-    "1.20.5",
-    "1.20.6",
-    "1.21",
-    "1.21.1",
-    "1.21.2",
-    "1.21.3",
-    "1.21.4",
-    "1.21.5",
-    "1.21.6",
-    "1.21.7",
-    "1.21.8",
-    "1.21.9",
-    "1.21.10",
-    "1.21.11",
-    "26.1",
-    "26.1.1",
-    "26.1.2",
-    "26.2",
-    "26.3",
-    "26.4",
-    "26.4.1"
-  )
+  minecraftVersions.addAll(paperVersions)
+  optional("placeholderapi")
+  optional("miniplaceholders")
   modLoaders.add("folia")
   modLoaders.add("paper")
   modLoaders.add("purpur")
   modLoaders.add("spigot")
 }
-
-val paperVersions = listOf(
-  "1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5", "1.20.6",
-  "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11",
-  "26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"
-)
 
 hangarPublish {
   publications.register("plugin") {
@@ -130,6 +108,10 @@ hangarPublish {
       paper {
         jar.set(tasks.shadowJar.flatMap { it.archiveFile })
         platformVersions.set(paperVersions)
+        dependencies {
+          hangar("PlaceholderAPI") { required.set(false) }
+          hangar("MiniPlaceholders") { required.set(false) }
+        }
       }
       velocity {
         jar.set(rootProject.layout.projectDirectory.file("velocity/build/libs/tabtps-velocity-${project.version}.jar"))

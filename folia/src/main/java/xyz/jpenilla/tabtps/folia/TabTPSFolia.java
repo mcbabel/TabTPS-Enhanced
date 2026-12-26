@@ -79,6 +79,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   private @Nullable Metrics metrics;
   private LegacyPaperCommandManager<Commander> commandManager;
   private boolean nativeCommands;
+  private boolean modern;
   private UserService<Player, FoliaUser> userService;
   private TickTimeService tickTimeService;
   private @Nullable FoliaRegionStatsService regionStatsService;
@@ -94,6 +95,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
     this.logger = LoggerFactory.getLogger(this.getLogger().getName());
     this.audiences = BukkitAudiences.create(this);
     this.hud = PaperHud.create(this.logger);
+    this.modern = BukkitGui.atLeast(minecraftVersion(), 1, 13);
     this.setupTickServices();
     this.gui = new BukkitGui(this, regionizedServer(), minecraftVersion());
 
@@ -152,7 +154,9 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
     if (this.hud != null) {
       this.hud.clear();
     }
-    this.getServer().getOnlinePlayers().forEach(Player::updateCommands);
+    if (this.modern) {
+      this.getServer().getOnlinePlayers().forEach(Player::updateCommands);
+    }
   }
 
   @Nullable PaperHud hud() {
@@ -200,8 +204,10 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   private void setupTickServices() {
     if (!regionizedServer()) {
       this.logger.info("{} is not a regionized server, using global TPS/MSPT.", this.getServer().getName());
-      this.tickTimeService = paperServer() ? new PaperTickTimeService() : new SpigotTickTimeService();
-      this.mobCapService = new BukkitMobCapService();
+      this.tickTimeService = paperServer() && BukkitGui.atLeast(minecraftVersion(), 1, 16) ? new PaperTickTimeService() : new SpigotTickTimeService();
+      if (BukkitGui.atLeast(minecraftVersion(), 1, 19)) {
+        this.mobCapService = new BukkitMobCapService();
+      }
       return;
     }
 
@@ -221,7 +227,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
           if (commandSender instanceof Player) {
             return this.userService().user((Player) commandSender);
           }
-          if (commandSender instanceof ProxiedCommandSender && ((ProxiedCommandSender) commandSender).getCallee() instanceof Player) {
+          if (this.modern && commandSender instanceof ProxiedCommandSender && ((ProxiedCommandSender) commandSender).getCallee() instanceof Player) {
             final ProxiedCommandSender proxied = (ProxiedCommandSender) commandSender;
             return new DelegateUser<>(this.userService().user((Player) proxied.getCallee()), proxied, proxied.getCaller()::hasPermission);
           }
@@ -240,7 +246,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
       )
     );
 
-    if (this.commandManager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
+    if (this.modern && this.commandManager.hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
       try {
         this.commandManager.registerBrigadier();
         usePlayerSuggestions(this.commandManager.brigadierManager().mappings());
@@ -258,7 +264,7 @@ public final class TabTPSFolia extends JavaPlugin implements TabTPSPlatform<Play
   @SuppressWarnings("unchecked")
   private static <S> void usePlayerSuggestions(final BrigadierMappings<Commander, S> mappings) {
     final Class<MultiplePlayerSelectorParser<Commander>> selector = (Class<MultiplePlayerSelectorParser<Commander>>) (Class<?>) MultiplePlayerSelectorParser.class;
-    final var mapping = mappings.mapping(selector);
+    final org.incendo.cloud.brigadier.argument.BrigadierMapping<Commander, MultiplePlayerSelectorParser<Commander>, S> mapping = mappings.mapping(selector);
     if (mapping != null) {
       mappings.registerMapping(selector, mapping.withNativeSuggestions(false));
     }

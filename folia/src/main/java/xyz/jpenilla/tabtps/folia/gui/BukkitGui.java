@@ -60,7 +60,7 @@ import xyz.jpenilla.tabtps.common.gui.MenuItem;
 import xyz.jpenilla.tabtps.folia.TabTPSFolia;
 
 public final class BukkitGui implements Listener {
-  private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
+  private static final LegacyComponentSerializer RGB = LegacyComponentSerializer.builder()
     .character(LegacyComponentSerializer.SECTION_CHAR)
     .hexColors()
     .useUnusualXRepeatedCharacterHexFormat()
@@ -68,6 +68,9 @@ public final class BukkitGui implements Listener {
 
   private final TabTPSFolia plugin;
   private final PlayerTasks tasks;
+  private final LegacyComponentSerializer serializer;
+  private final boolean legacyItems;
+  private final boolean legacySounds;
   private final boolean dialogs;
   private @Nullable DialogPackets packets;
   private boolean packetsResolved;
@@ -76,6 +79,9 @@ public final class BukkitGui implements Listener {
   public BukkitGui(final @NonNull TabTPSFolia plugin, final boolean regionized, final @NonNull String minecraftVersion) {
     this.plugin = plugin;
     this.tasks = new PlayerTasks(plugin, regionized);
+    this.serializer = atLeast(minecraftVersion, 1, 16) ? RGB : LegacyComponentSerializer.legacySection();
+    this.legacyItems = !atLeast(minecraftVersion, 1, 13);
+    this.legacySounds = !atLeast(minecraftVersion, 1, 9);
     this.dialogs = atLeast(minecraftVersion, 1, 21, 6);
   }
 
@@ -183,7 +189,13 @@ public final class BukkitGui implements Listener {
         return;
       }
       final Holder holder = new Holder(menu);
-      final Inventory inventory = Bukkit.createInventory(holder, menu.rows() * 9, LEGACY.serialize(GlobalTranslator.render(menu.title(), locale)));
+      final Component title = GlobalTranslator.render(menu.title(), locale);
+      String name = this.serializer.serialize(title);
+      if (this.legacyItems && name.length() > 32) {
+        name = org.bukkit.ChatColor.stripColor(name);
+        name = name.substring(0, Math.min(32, name.length()));
+      }
+      final Inventory inventory = Bukkit.createInventory(holder, menu.rows() * 9, name);
       holder.inventory = inventory;
       for (final Map.Entry<Integer, MenuItem> entry : menu.items().entrySet()) {
         if (entry.getKey() < inventory.getSize()) {
@@ -216,7 +228,9 @@ public final class BukkitGui implements Listener {
   public void playSound(final @NonNull User<?> user, final @NonNull String sound) {
     final Player player = player(user);
     if (player != null) {
-      this.run(player, () -> player.playSound(player.getLocation(), sound, 0.5F, 1.0F));
+      final String key = this.legacySounds
+        ? (sound.endsWith("pickup") ? "random.orb" : "random.click") : sound;
+      this.run(player, () -> player.playSound(player.getLocation(), key, 0.5F, 1.0F));
     }
   }
 
@@ -274,7 +288,27 @@ public final class BukkitGui implements Listener {
     }
   }
 
-  private ItemStack stack(final MenuItem item, final Locale locale) {
+  private ItemStack icon(final MenuItem item) {
+    if (this.legacyItems) {
+      switch (item.material()) {
+        case "black_stained_glass_pane":
+        case "gray_stained_glass_pane":
+          return new ItemStack(Material.valueOf("STAINED_GLASS_PANE"), 1, (short) (item.material().startsWith("black") ? 15 : 7));
+        case "lime_dye":
+        case "gray_dye":
+          return new ItemStack(Material.valueOf("INK_SACK"), 1, (short) (item.material().startsWith("lime") ? 10 : 8));
+        case "clock":
+          return new ItemStack(Material.valueOf("WATCH"));
+        case "comparator":
+          return new ItemStack(Material.valueOf("REDSTONE_COMPARATOR"));
+        case "bell":
+          return new ItemStack(Material.NOTE_BLOCK);
+        case "spyglass":
+          return new ItemStack(Material.COMPASS);
+        case "oak_sign":
+          return new ItemStack(Material.valueOf("SIGN"));
+      }
+    }
     Material material = null;
     for (final String name : item.material().split("\\|")) {
       material = Material.matchMaterial(name);
@@ -285,15 +319,19 @@ public final class BukkitGui implements Listener {
     if (material == null) {
       material = Material.PAPER;
     }
-    final ItemStack stack = new ItemStack(material);
+    return new ItemStack(material);
+  }
+
+  private ItemStack stack(final MenuItem item, final Locale locale) {
+    final ItemStack stack = this.icon(item);
     final ItemMeta meta = stack.getItemMeta();
     if (meta == null) {
       return stack;
     }
-    meta.setDisplayName(LEGACY.serialize(GlobalTranslator.render(item.name(), locale)));
+    meta.setDisplayName(this.serializer.serialize(GlobalTranslator.render(item.name(), locale)));
     final List<String> lore = new ArrayList<>();
     for (final Component line : item.lore()) {
-      lore.add(LEGACY.serialize(GlobalTranslator.render(line, locale)));
+      lore.add(this.serializer.serialize(GlobalTranslator.render(line, locale)));
     }
     meta.setLore(lore);
     meta.addItemFlags(ItemFlag.values());
@@ -311,7 +349,16 @@ public final class BukkitGui implements Listener {
       return;
     } catch (final ReflectiveOperationException | RuntimeException ignored) {
     }
-    final Enchantment enchantment = Enchantment.getByKey(NamespacedKey.minecraft("unbreaking"));
+    final Enchantment enchantment;
+    try {
+      enchantment = Enchantment.getByKey(NamespacedKey.minecraft("unbreaking"));
+    } catch (final NoSuchMethodError | NoClassDefFoundError legacy) {
+      final Enchantment durability = Enchantment.getByName("DURABILITY");
+      if (durability != null) {
+        meta.addEnchant(durability, 1, true);
+      }
+      return;
+    }
     if (enchantment != null) {
       meta.addEnchant(enchantment, 1, true);
     }
@@ -345,7 +392,7 @@ public final class BukkitGui implements Listener {
     return base instanceof Player ? (Player) base : null;
   }
 
-  static boolean atLeast(final String version, final int... minimum) {
+  public static boolean atLeast(final String version, final int... minimum) {
     final String[] parts = version.split("[^0-9]+");
     for (int i = 0; i < minimum.length; i++) {
       final int value = i < parts.length && !parts[i].isEmpty() ? Integer.parseInt(parts[i]) : 0;
