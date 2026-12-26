@@ -36,8 +36,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.server.permission.events.PermissionGatherEvent;
@@ -45,12 +44,11 @@ import org.checkerframework.checker.nullness.qual.NonNull;
 import xyz.jpenilla.tabtps.forge.service.ForgePermissions;
 import xyz.jpenilla.tabtps.mod.TabTPSMod;
 
-@Mod("tabtps")
 public final class TabTPSForge extends TabTPSMod {
   private final ForgePermissions permissions = new ForgePermissions(this);
 
-  public TabTPSForge(final FMLJavaModLoadingContext context) {
-    super(FMLPaths.CONFIGDIR.get().resolve("tabtps"), context.getContainer().getModInfo().getOwningFile().getFile().getFilePath());
+  public TabTPSForge() {
+    super(FMLPaths.CONFIGDIR.get().resolve("tabtps"), ModList.getModFileById("tabtps").getFile().getFilePath());
 
     RegisterCommandsEvent.BUS.addListener(event -> this.registerCommands(event.getDispatcher()));
     PermissionGatherEvent.Nodes.BUS.addListener(this.permissions::gather);

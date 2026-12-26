@@ -78,17 +78,9 @@ run() {
   if [[ $name == sponge-* ]]; then
     jar=$(newest_jar "../sponge/${name#sponge-}/build/libs/tabtps-sponge-mc${name#sponge-}-*.jar")
     folder=mods
-  elif [[ $name == fabric-* ]]; then
-    jar=$(newest_jar "../fabric/build/libs/tabtps-fabric-*.jar")
-    folder=mods
-  elif [[ $name == forge-* || $name == neoforge-* ]]; then
-    local loader=${name%%-*} mc=${name#*-}
-    local range=$mc
-    case $mc in
-      26.1|26.1.1|26.1.2|26.2|26.3) mc=26.1-26.3; range=$mc ;;
-      26.4|26.4.1) mc=26.4; range=26.4-26.4.1 ;;
-    esac
-    jar=$(newest_jar "../$loader/$mc/build/libs/tabtps-$loader-mc$range-*.jar")
+  elif [[ $name == fabric-* || $name == forge-* || $name == neoforge-* ]]; then
+    local loader=${name%%-*}
+    jar=$(newest_jar "../$loader/build/libs/tabtps-$loader-*.jar")
     folder=mods
   elif [[ $name == velocity-* ]]; then
     jar=$(newest_jar "../velocity/build/libs/tabtps-velocity-*.jar")

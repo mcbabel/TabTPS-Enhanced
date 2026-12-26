@@ -23,6 +23,6 @@ side="BOTH"
 [[dependencies.tabtps]]
 modId="minecraft"
 mandatory=true
-versionRange="[${minecraftVersion},1.20.2)"
+versionRange="${minecraftRange}"
 ordering="NONE"
 side="BOTH"

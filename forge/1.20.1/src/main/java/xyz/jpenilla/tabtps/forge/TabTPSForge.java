@@ -42,7 +42,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -73,7 +72,6 @@ import xyz.jpenilla.tabtps.forge.service.ForgePermissions;
 import xyz.jpenilla.tabtps.forge.service.ForgeTickTimeService;
 import xyz.jpenilla.tabtps.forge.service.ForgeUserService;
 
-@Mod("tabtps")
 public final class TabTPSForge implements TabTPSPlatform<ServerPlayer, ForgeUser> {
   private final Logger logger = LoggerFactory.getLogger("TabTPS");
   private final Path dataDirectory = FMLPaths.CONFIGDIR.get().resolve("tabtps");

@@ -8,6 +8,9 @@ dependencyResolutionManagement {
     maven("https://maven.fabricmc.net/") {
       content { includeGroup("net.fabricmc") }
     }
+    maven("https://maven.neoforged.net/releases/") {
+      content { includeGroup("net.neoforged.fancymodloader") }
+    }
     maven("https://repo.jpenilla.xyz/snapshots/") {
       mavenContent {
         snapshotsOnly()
@@ -52,12 +55,18 @@ rootProject.name = "TabTPS"
 
 listOf(
   "common",
-  "fabric",
   "folia",
   "velocity",
 ).forEach { module ->
   include("tabtps-$module")
   project(":tabtps-$module").projectDir = file(module)
+}
+
+listOf("fabric", "forge", "neoforge").forEach { loader ->
+  val name = "tabtps-$loader"
+  include(name)
+  project(":$name").projectDir = file(loader)
+  project(":$name").buildFileName = "../mod/universal.gradle.kts"
 }
 
 include("tabtps-forge-1-20-1")

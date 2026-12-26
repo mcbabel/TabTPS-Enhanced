@@ -1,7 +1,0 @@
-{
-  "pack": {
-    "description": "TabTPS resources",
-    "max_format": ${maxFormat},
-    "min_format": ${minFormat}
-  }
-}

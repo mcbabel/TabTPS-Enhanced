@@ -9,7 +9,7 @@ version="${version}"
 displayName="TabTPS Enhanced"
 authors="MCbabel, jmp"
 description='''${description}'''
-${iconProperty}="tabtps.png"
+iconFile="tabtps.png"
 displayURL="https://tabtps.mcbabel.de"
 displayTest="IGNORE_ALL_VERSION"
 
@@ -23,6 +23,6 @@ side="BOTH"
 [[dependencies.tabtps]]
 modId="minecraft"
 type="required"
-versionRange="${mc}"
+versionRange="${minecraftRange}"
 ordering="NONE"
 side="BOTH"

@@ -1,5 +1,4 @@
 import me.modmuss50.mpp.ModPublishExtension
-import me.modmuss50.mpp.ReleaseType
 import me.modmuss50.mpp.platforms.modrinth.ModrinthEnvironment
 import net.fabricmc.loom.api.LoomGradleExtensionAPI
 import net.fabricmc.loom.task.RemapJarTask
@@ -14,7 +13,8 @@ val mc = target.compileVersion
 val loader = projectDir.parentFile.name
 val fabric = loader == "fabric"
 val neo = loader == "neoforge"
-if (!fabric) pluginManager.apply("tabtps.platform.shadow")
+val standalone = loader == "sponge"
+if (standalone) pluginManager.apply("tabtps.platform.shadow")
 val javaLevel = when {
   mc == "1.20.1" -> 17
   mc.startsWith("1.") -> 21
@@ -155,18 +155,18 @@ val mappedSources = tasks.register<Sync>("prepareClassicSources") {
 
 sourceSets.main {
   java.setSrcDirs(if (javaLevel < 25) listOf(mappedSources) else sources)
-  if (!fabric) resources.setSrcDirs(listOf(rootProject.file("$loader/src/main/resources")))
+  if (standalone) resources.setSrcDirs(listOf(rootProject.file("$loader/src/main/resources")))
 }
 
 val output = "tabtps-$loader-mc${target.label}-${project.version}.jar"
 tasks {
   jar { archiveClassifier.set("unshaded") }
   shadowJar {
-    if (fabric) {
+    if (!standalone) {
       configurations = emptyList()
       archiveFileName.set("adapter-$output")
-      for (part in listOf("mod", "fabric")) {
-        relocate("xyz.jpenilla.tabtps.$part", "${target.fabricPackage}.$part")
+      for (part in listOf("mod", loader)) {
+        relocate("xyz.jpenilla.tabtps.$part", "${target.adapterPackage}.$part")
       }
       return@shadowJar
     }
@@ -181,20 +181,19 @@ tasks {
     }
   }
   processResources {
-    if (fabric) return@processResources
-    val replacements = mapOf("version" to project.version.toString(), "description" to project.description,
-      "minecraftRange" to mc, "iconProperty" to if (javaLevel == 25) "iconFile" else "logoFile",
-      "mc" to (if (target.versions.size == 1) "[$mc]" else "[${target.versions.first()},${target.upperBound})"))
+    if (!standalone) return@processResources
+    val replacements = mapOf("version" to project.version.toString(), "description" to project.description, "minecraftRange" to mc)
     inputs.properties(replacements)
-    filesMatching(listOf("META-INF/neoforge.mods.toml", "META-INF/sponge_plugins.json")) { expand(replacements) }
+    filesMatching("META-INF/sponge_plugins.json") { expand(replacements) }
     from(rootProject.file("assets/logo-128.png")) {
       rename { "tabtps.png" }
     }
   }
 }
 
-if (fabric) {
-  val adapter = if (javaLevel < 25) {
+if (neo) tasks.withType<RemapJarTask>().configureEach { enabled = false }
+if (!standalone) {
+  val adapter = if (fabric && javaLevel < 25) {
     tasks.named<RemapJarTask>("remapJar") {
       inputFile.set(tasks.shadowJar.flatMap { it.archiveFile })
       archiveFileName.set("remapped-$output")
@@ -202,35 +201,19 @@ if (fabric) {
   } else {
     tasks.shadowJar.flatMap { it.archiveFile }
   }
-  configurations.create("fabricAdapter") {
+  configurations.create("modAdapter") {
     isCanBeResolved = false
     outgoing.artifact(adapter)
   }
 } else {
-  tasks.withType<RemapJarTask>().configureEach { enabled = false }
   val production = extensions.getByType<TabTPSPlatformExtension>().productionJar
   production.set(tasks.shadowJar.flatMap { it.archiveFile })
-  val label = if (neo) "NeoForge" else "Sponge"
   val publishMods = extensions.getByType<ModPublishExtension>()
-  publishMods.displayName.set("TabTPS Enhanced ${project.version} ($label ${target.label})")
+  publishMods.displayName.set("TabTPS Enhanced ${project.version} (Sponge ${target.label})")
   publishMods.version.set("${project.version}+$loader-${target.label}")
   publishMods.modrinth {
     environment = ModrinthEnvironment.SERVER_ONLY
     minecraftVersions.addAll(target.versions)
     modLoaders.add(loader)
-  }
-  if (neo) providers.gradleProperty("curseforgeProjectId").filter { it.isNotBlank() }.orNull?.let { projectIdValue ->
-    publishMods.curseforge {
-      projectId.set(projectIdValue)
-      accessToken.set(providers.environmentVariable("CURSEFORGE_TOKEN"))
-      type.set(ReleaseType.STABLE)
-      file.set(production)
-      changelog.set(releaseNotes)
-      minecraftVersions.addAll(target.versions)
-      modLoaders.add(loader)
-      javaVersions.add(JavaVersion.toVersion(javaLevel))
-      clientRequired.set(false)
-      serverRequired.set(true)
-    }
   }
 }

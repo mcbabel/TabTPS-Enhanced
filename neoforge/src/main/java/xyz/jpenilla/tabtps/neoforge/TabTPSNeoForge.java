@@ -25,8 +25,7 @@
 package xyz.jpenilla.tabtps.neoforge;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -37,13 +36,12 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import xyz.jpenilla.tabtps.mod.TabTPSMod;
 
-@Mod("tabtps")
 public final class TabTPSNeoForge extends TabTPSMod {
   private final NeoForgePermissions permissions = new NeoForgePermissions(this);
   private boolean clientShutdownRegistered;
 
-  public TabTPSNeoForge(final ModContainer container) {
-    super(FMLPaths.CONFIGDIR.get().resolve("tabtps"), container.getModInfo().getOwningFile().getFile().getFilePath());
+  public TabTPSNeoForge() {
+    super(FMLPaths.CONFIGDIR.get().resolve("tabtps"), ModList.get().getModFileById("tabtps").getFile().getFilePath());
     final var events = NeoForge.EVENT_BUS;
     events.addListener((RegisterCommandsEvent e) -> this.registerCommands(e.getDispatcher()));
     events.addListener(this.permissions::gather);

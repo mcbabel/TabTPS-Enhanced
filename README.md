@@ -34,17 +34,27 @@ Use `tabtps-enhanced-*.jar` in `plugins/`. The main range is Minecraft **1.20 �
 
 The plugin detects at startup whether the server ticks regions and picks its tick data source accordingly. Spigot has no Paper API, so there the global TPS/MSPT are read directly from the server.
 
-### Forge mod
+### Installing the mods
 
-Use the `mc26.1-26.3` Forge jar for Minecraft 26.1 through 26.3, including 26.1.1 and 26.1.2. Use `mc26.4-26.4.1` for 26.4 and 26.4.1. Forge 1.20.1 has its own jar.
+For **TabTPS 1.6.0 and earlier**, choose the file marked with your loader and the matching Minecraft version or version range. On 26.x, choose `mc26.1-26.3` or `mc26.4-26.4.1` for TabTPS 1.6.0.
+
+**Builds after 1.6.0** use one jar per loader. Each jar covers all the Minecraft versions listed below for that loader. Install only the matching jar in `mods/`, remove the previous TabTPS jar and keep your settings in `config/tabtps/`.
+
+| Loader | File |
+|---|---|
+| Forge | `tabtps-forge-<version>.jar` |
+| NeoForge | `tabtps-neoforge-<version>.jar` |
+| Fabric | `tabtps-fabric-<version>.jar` and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version |
+
+### Forge mod
 
 | Minecraft | Forge builds tested | Java | Tested on |
 |---|---|---|---|
-| 26.4.1 | 68.0.1, 68.0.2 | 25 | dedicated server, singleplayer on 68.0.1 |
+| 26.4.1 | 68.0.1, 68.0.2 | 25 | dedicated server, singleplayer |
 | 26.4 | 67.0.6, 67.0.8 | 25 | dedicated server |
 | 26.3 | 66.1.12, 66.1.13 | 25 | dedicated server, singleplayer on 66.1.12 |
 | 26.2 | 65.1.9, 65.1.10 | 25 | dedicated server |
-| 26.1, 26.1.1, 26.1.2 (one jar) | 62.0.9, 63.0.2, 64.1.7, 64.1.8 | 25 | dedicated server |
+| 26.1, 26.1.1, 26.1.2 | 62.0.9, 63.0.2, 64.1.7, 64.1.8 | 25 | dedicated server |
 | 1.20.1 | 47.4.29 | 17 | dedicated server, singleplayer |
 
 For 26.2 use Forge 65.1.8 or later. Forge 65.1.7 crashes during dedicated server startup even without mods.
@@ -53,13 +63,14 @@ Put the jar into the `mods/` folder. It only runs on the server side: players do
 
 ### NeoForge mod
 
-Install the matching `tabtps-neoforge-*.jar` in `mods/`. NeoForge uses its own permission API. The world owner in singleplayer and operators on a dedicated server have access by default.
+NeoForge uses its own permission API. The world owner in singleplayer and operators on a dedicated server have access by default.
 
-| Minecraft | File label | Java |
+| Minecraft | NeoForge builds tested | Java |
 |---|---|---|
-| 1.21.1 or 1.21.11 | `mc1.21.1` or `mc1.21.11` | 21 |
-| 26.1, 26.1.1, 26.1.2, 26.2, 26.3 | `mc26.1-26.3` | 25 |
-| 26.4, 26.4.1 | `mc26.4-26.4.1` | 25 |
+| 1.21.1, 1.21.11 | 21.1.268, 21.11.48 | 21 |
+| 26.1, 26.1.1, 26.1.2 | 26.1.0.19-beta, 26.1.1.15-beta, 26.1.2.130 | 25 |
+| 26.2, 26.3 | 26.2.0.95, 26.3.0.119 | 25 |
+| 26.4, 26.4.1 | 26.4.0.34-beta, 26.4.1.5-beta | 25 |
 
 **[NeoForge issue #3879](https://github.com/neoforged/NeoForge/issues/3879)** can disconnect players during login on the 26.4 series. Non-NeoForge clients may see “Network Protocol Error” while the server logs `neoforge:vanilla_filter`. We reproduced it with vanilla clients on 26.4.1.4-beta and 26.4.1.5-beta, including an empty server on the latter. A matching NeoForge client connected in our tests without TabTPS on the client. Check first joins and reconnects before updating a live server.
 
@@ -69,11 +80,7 @@ Use `tabtps-sponge-mc26.4.1-*.jar` in `mods/` on SpongeVanilla 26.4.1 (API 22, J
 
 ### Fabric mod
 
-For **TabTPS 1.6.0 and earlier**, download the Fabric jar marked with your Minecraft version or version range.
-
-**Builds after 1.6.0** use a single `tabtps-fabric-<version>.jar` for all Minecraft versions listed below. Remove the old TabTPS jar from `mods/` when updating. Keep your settings in `config/tabtps/`.
-
-Both formats require [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. These tests used Fabric Loader 0.20.1.
+These tests used Fabric Loader 0.20.1 with the Fabric API versions below.
 
 | Minecraft | Fabric API tested | Java | Tested on |
 |---|---|---|---|
@@ -81,7 +88,7 @@ Both formats require [Fabric API](https://modrinth.com/mod/fabric-api) for your 
 | 26.4 | 0.169.4+26.4 | 25 | dedicated server |
 | 26.3 | 0.169.4+26.3 | 25 | dedicated server |
 | 26.2 | 0.161.2+26.2 | 25 | dedicated server |
-| 26.1, 26.1.1, 26.1.2 (one jar) | 0.155.5+26.1.2 | 25 | dedicated server |
+| 26.1, 26.1.1, 26.1.2 | 0.155.5+26.1.2 | 25 | dedicated server |
 | 1.21.11 | 0.141.7 | 21 | dedicated server |
 | 1.21.10 | 0.138.4 | 21 | dedicated server |
 | 1.21.8 | 0.136.1 | 21 | dedicated server |
@@ -314,13 +321,11 @@ On startup TabTPS asks Modrinth once whether a newer version exists for your pla
 
 The built JAR will be at `folia/build/libs/tabtps-enhanced-*.jar`.
 
-Build the Forge mods with `./gradlew :tabtps-forge-26-1-26-3:build :tabtps-forge-26-4:build :tabtps-forge-1-20-1:build`. The output is in `forge/<range>/build/libs/tabtps-forge-mc<range>-*.jar`. The 1.20.1 jar uses Forge's runtime (SRG) names. The `-mojmap` jar next to it is only for Forge's development client.
-
-Run `./gradlew build --no-parallel --max-workers=2` with JDK 25 for all targets. The ready-to-install jars are collected in `build/libs/`. Build just the universal Fabric jar with `./gradlew :tabtps-fabric:build`. For one NeoForge or Sponge target, use e.g. `./gradlew :tabtps-neoforge-26-4:build` or `./gradlew :tabtps-sponge-26-4-1:build`.
+Run `./gradlew build --no-parallel --max-workers=2` with JDK 25 for all targets. The ready-to-install jars are collected in `build/libs/`. To build one mod use `./gradlew :tabtps-forge:build`, `./gradlew :tabtps-neoforge:build` or `./gradlew :tabtps-fabric:build`. For SpongeVanilla use `./gradlew :tabtps-sponge-26-4-1:build`.
 
 Minecraft 26.4 and 26.4.1 require serializable arguments, suggestions and permissions. The 26.4 adapters in `mod/src/26.4/` use Minecraft's argument factories and `SuggestionProviders.serverOnly`. Fabric also supplies a permission predicate. Forge cannot express a per-player Forge permission in the command tree. TabTPS checks the original permission with the actual sender before execution and when providing suggestions. Earlier versions register the original cloud command nodes.
 
-The Minecraft adapters share their code in `mod/`. Each Fabric adapter is compiled for its own Minecraft target, remapped for 1.x and packaged in a separate Java package. The Fabric entrypoint loads only the matching adapter. The supported versions in `fabric.mod.json`, Modrinth and CurseForge come from the same [target definitions](gradle/build-logic/src/main/kotlin/ext.kt). Only the combined Fabric jar is published.
+The Minecraft adapters share their code in `mod/`. Each adapter compiles against its Minecraft target in a separate Java package. Fabric 1.x adapters use intermediary names and Forge 1.20.1 uses SRG names at runtime. The [loader build](mod/universal.gradle.kts) packages the adapters together with one copy of the shared libraries. At startup the loader selects the adapter for the running Minecraft version. The manifest, adapter selection and uploads use the same [target definitions](gradle/build-logic/src/main/kotlin/ext.kt).
 
 The Velocity plugin builds with `./gradlew :tabtps-velocity:build` into `velocity/build/libs/tabtps-velocity-*.jar`. It does not depend on the other modules; the backend plugin and the proxy only share the `tabtps:stats` plugin message format: a protocol byte (1), TPS and MSPT as doubles, online and maximum players as ints, the number of regions as int and the lowest region TPS as double (both -1 without regions), the uptime in seconds as long and the server software as a UTF string.
 
